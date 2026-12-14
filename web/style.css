@@ -54,6 +54,10 @@ label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
 label input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
 .bagian { display: grid; grid-template-columns: 1.1fr 1.3fr 80px auto; gap: 6px; margin-bottom: 6px; }
 .kaki { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; }
+.kolom label { margin: 0; }
+.kolom select, .kolom textarea, .kolom input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+textarea { font: inherit; }
 .galat { color: var(--merah); font-size: 13px; min-height: 1.4em; margin: 8px 0 0; }
 
 @media (max-width: 560px) {

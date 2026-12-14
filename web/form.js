@@ -1,4 +1,4 @@
-// Mode contoh: tidak ada data karyawan yang dikirim atau disimpan.
+// Data isian dikirim ke Supabase. Foto belum disimpan.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const kode = new URLSearchParams(location.search).get("k");
@@ -104,12 +104,21 @@ function tampil() {
   window.scrollTo(0, 0);
 }
 
-form.addEventListener("submit", e => {
+form.addEventListener("submit", async e => {
   e.preventDefault();
   if (sedangProses) { $("#galat").textContent = "Foto masih diproses, tunggu sebentar."; return; }
   const pesan = periksa(bagianHal[hal]);
   if (pesan) { $("#galat").textContent = pesan; return; }
   if (hal < bagianHal.length - 1) { hal++; tampil(); return; }
+  const data = Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === "string"));
+  $("#lanjut").disabled = true;
+  try {
+    await kirim("/rest/v1/rpc/mf_kirim_isian", { p_kode: kode, p_data: data });
+  } catch (err) {
+    $("#galat").textContent = err.message;
+    $("#lanjut").disabled = false;
+    return;
+  }
   form.hidden = true;
   form.reset();
   $("#selesai").hidden = false;

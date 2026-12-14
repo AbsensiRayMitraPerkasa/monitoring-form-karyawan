@@ -24,9 +24,11 @@ function gambar() {
 
   const aktif = lokasi.filter(l => l.aktif);
   const total = aktif.reduce((n, l) => n + anggota(l), 0);
+  const sudah = aktif.reduce((n, l) => n + l.terisi, 0);
+  const belum = aktif.reduce((n, l) => n + Math.max(0, anggota(l) - l.terisi), 0);
   $("#ringkas").innerHTML = [
     [aktif.length, "Lokasi aktif"], [total, "Total anggota"],
-    [0, "Sudah mengisi"], [total, "Belum mengisi"],
+    [sudah, "Sudah mengisi"], [belum, "Belum mengisi"],
   ].map(([n, t]) => `<div class="angka"><b>${angka(n)}</b><span>${t}</span></div>`).join("");
 
   $("#hasil").textContent = `Menampilkan ${angka(tampil.length)} dari ${angka(lokasi.length)} lokasi`;
@@ -36,7 +38,7 @@ function gambar() {
         <span class="nama">${aman(l.nama)}</span>
         <span class="lencana ${l.aktif ? "" : "abu"}">${l.aktif ? "AKTIF" : "NONAKTIF"}</span>
         <span class="slug">${aman(slug(l.nama))}</span>
-        <span class="rinci">${l.bagian.length} bagian · ${angka(anggota(l))} anggota · terisi 0 dari ${angka(anggota(l))}</span>
+        <span class="rinci">${l.bagian.length} bagian · ${angka(anggota(l))} anggota · terisi ${angka(l.terisi)} dari ${angka(anggota(l))}</span>
       </div>
       <div class="tombol">
         <button class="btn" data-aksi="isian">Lihat Isian</button>
@@ -188,15 +190,12 @@ document.addEventListener("click", e => {
       </div>
     </div>`);
   else if (aksi === "hapus-ya") ubah("mf_hapus_lokasi", { p_id: id });
-  else if (aksi === "isian") buka(`
-    <h3>${aman(l.nama)}</h3>
-    <ul>${l.bagian.map(b => `<li>${aman(b.bagian)}: 0 dari ${angka(b.jumlah)} terisi</li>`).join("")}</ul>
-    <div class="kaki">${tutup}</div>`);
+  else if (aksi === "isian") location.href = "isian.html?lokasi=" + l.id;
   else if (aksi === "link") {
     const alamat = new URL("form.html?k=" + l.kode, location.href).href;
     buka(`
       <h3>Link Form</h3>
-      <p>Form untuk <b>${aman(l.nama)}</b>. Isian belum disimpan, jadi jangan dibagikan dulu.</p>
+      <p>Form untuk <b>${aman(l.nama)}</b>. Foto belum disimpan, jadi jangan dibagikan dulu.</p>
       <p class="slug">${aman(alamat)}</p>
       <div class="kaki">${tutup}
         ${l.aktif ? `<button class="btn" data-aksi="salin" data-alamat="${aman(alamat)}">Salin</button>

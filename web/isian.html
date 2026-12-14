@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Isian Karyawan — Super Admin</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="glass.css">
+</head>
+<body>
+<header class="atas">
+  <h1 id="judul">Isian Karyawan</h1>
+  <a class="btn" href="index.html">← Kembali</a>
+</header>
+
+<main>
+  <p class="catatan" id="pesan" role="alert" hidden></p>
+  <section class="ringkas" id="ringkas"></section>
+  <section class="kartu">
+    <div class="judul"><h2>Data Karyawan</h2></div>
+    <div class="saring">
+      <input id="cari" type="search" placeholder="Cari nama atau NIK…" aria-label="Cari nama atau NIK">
+    </div>
+    <p class="hasil" id="hasil">Memuat…</p>
+    <ul id="daftar"></ul>
+  </section>
+</main>
+
+<dialog id="dialog"></dialog>
+
+<script src="api.js"></script>
+<script src="isian.js"></script>
+</body>
+</html>

@@ -19,7 +19,7 @@ Aplikasi web untuk pengisian data karyawan per lokasi dan pemantauan kelengkapan
 ## Isi repo
 | Folder | Isi |
 |---|---|
-| `web/` | super admin dengan login (`index.html`) dan form karyawan (`form.html?k=...`); isian form belum disimpan |
+| `web/` | super admin dengan login (`index.html`) dan form karyawan (`form.html?k=...`), daftar isian per lokasi (`isian.html`); foto belum disimpan |
 | `supabase/migrations/` | struktur database |
 | `apps-script/` | jembatan ke Google Drive dan Sheet (belum dibuat) |
 
