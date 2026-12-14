@@ -1,7 +1,8 @@
 // Sambungan ke Supabase. Kunci publishable memang boleh terbuka; data dijaga aturan akses di database.
 const SUPABASE_URL = "https://mitppkxsceonlicrnfvg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PEBXPG4jm1zMwfhiEOIaGg_vIbyDqOV";
-const SESI = "mf-sesi";
+// Sesi karyawan di form dipisah dari sesi admin.
+const SESI = document.body.dataset.sesi || "mf-sesi";
 
 const sesi = () => { try { return JSON.parse(sessionStorage.getItem(SESI)); } catch { return null; } };
 

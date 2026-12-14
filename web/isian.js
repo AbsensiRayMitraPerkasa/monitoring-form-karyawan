@@ -41,19 +41,19 @@ function pesan(teks) {
 function gambar() {
   const q = $("#cari").value.trim().toLowerCase();
   const tampil = data.isian.filter(i => i.nama.toLowerCase().includes(q) || i.nik.includes(q));
-  const terisi = data.isian.length;
+  const terisi = data.isian.filter(i => !i.uji).length; // isian uji tidak dihitung
   $("#judul").textContent = data.nama;
   $("#ringkas").innerHTML = [
     [data.anggota, "Total anggota"], [terisi, "Sudah mengisi"], [Math.max(0, data.anggota - terisi), "Belum mengisi"],
   ].map(([n, t]) => `<div class="angka"><b>${n.toLocaleString("id-ID")}</b><span>${t}</span></div>`).join("");
-  $("#hasil").textContent = terisi ? `Menampilkan ${tampil.length} dari ${terisi} isian` : "Belum ada karyawan yang mengisi.";
+  $("#hasil").textContent = data.isian.length ? `Menampilkan ${tampil.length} dari ${data.isian.length} isian` : "Belum ada karyawan yang mengisi.";
   $("#daftar").innerHTML = tampil.map(i => `
     <li class="baris" data-id="${i.id}">
       <div class="info">
-        <span class="nama">${aman(i.nama)}</span>
+        <span class="nama">${aman(i.nama)}</span>${i.uji ? ' <span class="lencana abu">UJI</span>' : ""}
         <span class="rinci">${aman(i.bagian)}${i.divisi ? " · " + aman(i.divisi) : ""}${i.kontrak ? " · " + aman(i.kontrak) : ""}</span>
         <span class="slug">NIK ${aman(i.nik)} · HP ${aman(i.hp)}</span>
-        <span class="rinci">Baju ${aman(i.baju)} · Celana ${aman(i.celana)} · Sepatu ${aman(i.sepatu)} · dikirim ${tanggal(i.dibuat)}${i.diubah ? " · diubah " + tanggal(i.diubah) : ""}</span>
+        <span class="rinci">Baju ${aman(i.baju)} · Celana ${aman(i.celana)} · Sepatu ${aman(i.sepatu)} · dikirim ${tanggal(i.dibuat)}${i.akun_email ? " oleh " + aman(i.akun_email) : ""}${i.diubah ? " · diubah " + tanggal(i.diubah) : ""}</span>
       </div>
       <div class="tombol">
         <button class="btn" data-aksi="edit">Lihat / Edit</button>

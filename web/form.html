@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="form.css">
 </head>
-<body>
+<body data-sesi="mf-karyawan">
 <main class="form">
   <p class="catatan"><b>Tahap uji coba.</b> Data isian disimpan, tetapi foto belum.</p>
   <header class="kop">
@@ -17,6 +17,18 @@
     <b id="namaLokasi"></b>
   </header>
   <p class="kartu" id="takAda" hidden>Link form ini tidak berlaku. Minta link yang benar ke admin.</p>
+
+  <div class="kartu selesai" id="masukAkun" hidden>
+    <p>Pilih akun Google di HP Anda untuk mulai mengisi. Satu email hanya bisa mengisi <b>satu kali</b>.</p>
+    <button type="button" class="btn utama" id="tombolGoogle">Masuk dengan Google</button>
+    <p class="galat" role="alert" id="galatAkun"></p>
+    <p class="sub">Kalau gagal masuk, buka link ini lewat aplikasi Chrome.</p>
+  </div>
+  <div class="kartu selesai" id="sudahIsi" hidden>
+    <p><b></b> sudah dipakai mengisi form. Hubungi admin untuk informasi lebih lanjut.</p>
+    <button type="button" class="btn" data-ganti>Ganti akun</button>
+  </div>
+  <p class="sub" id="akunAktif" hidden>Masuk sebagai <b></b> <button type="button" class="tautan" data-ganti>Ganti akun</button></p>
 
   <form id="isian" novalidate hidden>
     <div class="langkah" id="langkah" aria-hidden="true"></div>

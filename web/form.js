@@ -113,13 +113,14 @@ form.addEventListener("submit", async e => {
   const data = Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === "string"));
   $("#lanjut").disabled = true;
   try {
-    await kirim("/rest/v1/rpc/mf_kirim_isian", { p_kode: kode, p_data: data });
+    await rpc("mf_kirim_isian", { p_kode: kode, p_data: data });
   } catch (err) {
     $("#galat").textContent = err.message;
     $("#lanjut").disabled = false;
     return;
   }
   form.hidden = true;
+  $("#akunAktif").hidden = true;
   form.reset();
   $("#selesai").hidden = false;
 });
@@ -155,6 +156,55 @@ form.addEventListener("change", e => {
   if (!perlu) pilih.value = "";
 });
 
+// Login Google: Supabase mengembalikan token di bagian #... alamat halaman.
+function ambilSesiDariAlamat() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.has("access_token")) {
+    simpanSesi({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: Number(h.get("expires_in")) });
+  } else if (h.has("error")) {
+    $("#galatAkun").textContent = "Gagal masuk: " + (h.get("error_description") || h.get("error"));
+  } else return;
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+function masukGoogle() {
+  const p = new URLSearchParams({ provider: "google", redirect_to: location.origin + location.pathname + location.search, prompt: "select_account" });
+  location.href = SUPABASE_URL + "/auth/v1/authorize?" + p;
+}
+
+const emailSesi = () => {
+  const isi = sesi().token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(atob(isi)).email;
+};
+
+$("#tombolGoogle").addEventListener("click", masukGoogle);
+$$("[data-ganti]").forEach(t => t.addEventListener("click", async () => { await keluar(); masukGoogle(); }));
+
+// Mengembalikan true bila sudah masuk dan emailnya belum pernah mengisi.
+async function periksaAkun() {
+  ambilSesiDariAlamat();
+  if (sesi()) {
+    try {
+      const sudah = await rpc("mf_sudah_isi");
+      const email = emailSesi();
+      if (sudah) {
+        $("#sudahIsi b").textContent = email;
+        $("#sudahIsi").hidden = false;
+        return false;
+      }
+      $("#akunAktif b").textContent = email;
+      $("#akunAktif").hidden = false;
+      form.elements.email.value = email;
+      return true;
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) await keluar();
+      else $("#galatAkun").textContent = e.message;
+    }
+  }
+  $("#masukAkun").hidden = false;
+  return false;
+}
+
 async function mulai() {
   try {
     lokasi = kode ? await kirim("/rest/v1/rpc/mf_form", { p_kode: kode }) : null;
@@ -169,6 +219,7 @@ async function mulai() {
     divisi.forEach(d => pilih.add(new Option(d, d)));
   }
   $("#namaLokasi").textContent = lokasi.nama;
+  if (!await periksaAkun()) return;
   $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
   form.hidden = false;
   tampil();
