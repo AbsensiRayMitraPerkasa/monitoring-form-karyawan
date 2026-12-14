@@ -15,6 +15,8 @@ $$("fieldset.pilih").forEach(f => {
       `<label><input type="radio" name="${f.dataset.nama}" value="${v}" required><span>${v}</span></label>`);
   }
 });
+// Masa kontrak baru wajib setelah bagian PRODUKSI dipilih.
+$$("#kotakKontrak input").forEach(el => { el.required = false; });
 
 async function kecilkan(file) {
   const gambar = await createImageBitmap(file);
@@ -66,7 +68,7 @@ function periksa(section) {
 
 function ringkas() {
   const nilai = n => form.elements[n].value;
-  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ["Nama lengkap", nilai("nama")],
+  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []),["Nama lengkap", nilai("nama")],
     ["Jenis kelamin", nilai("kelamin")], ["Status pernikahan", nilai("nikah")], ["Agama", nilai("agama")],
     ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
     ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ...(nilai("punyarek") === "Punya rekening"
@@ -131,6 +133,12 @@ form.addEventListener("change", e => {
     return;
   }
   if (e.target.name !== "bagian") return;
+  const produksi = e.target.value === "PRODUKSI";
+  $("#kotakKontrak").hidden = !produksi;
+  $$("#kotakKontrak input").forEach(el => {
+    el.required = produksi;
+    if (!produksi) el.checked = false;
+  });
   const pilih = form.elements.divisi;
   const perlu = Boolean(divisi) && e.target.value === "PRODUKSI";
   $("#kotakDivisi").hidden = !perlu;
