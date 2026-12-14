@@ -1,0 +1,21 @@
+# Rahasia
+.env
+.env.*
+*.key
+*credentials*.json
+*service_role*
+
+# Data karyawan dan data klien tidak boleh masuk repo
+data/
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.jpg
+*.jpeg
+database-lokasi-bagian.sql
+
+# Lain-lain
+node_modules/
+.DS_Store
+Thumbs.db
