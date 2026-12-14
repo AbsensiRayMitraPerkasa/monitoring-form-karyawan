@@ -1,0 +1,125 @@
+/* Tema neo-brutalism warna-warni. Untuk kembali ke tampilan lama, hapus <link> neo.css. */
+:root {
+  --hitam: #111;
+  --kuning: #ffd93d;
+  --merahmuda: #ff8fc7;
+  --biru: #7cc6fe;
+  --hijau-muda: #b4f461;
+  --oranye: #ffa552;
+  --ungu: #c4a1ff;
+  --koral: #ff6b6b;
+  --krem: #fff6e0;
+
+  --dongker: #111;
+  --teks: #111;
+  --redup: #3d3d3d;
+  --garis: #111;
+  --merah: #c4151c;
+}
+body {
+  background: var(--krem) radial-gradient(#00000022 1.5px, transparent 1.5px) 0 0 / 22px 22px;
+  font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+}
+h1, h2, h3 { font-weight: 900; letter-spacing: -.01em; }
+
+/* Kotak bergaris tebal dengan bayangan keras */
+.atas, .angka, .kartu, .baris, .catatan, dialog, form .info, form#isian, .selesai, #takAda, .gbr {
+  border: 3px solid var(--hitam);
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--hitam);
+}
+.atas { background: var(--ungu); border-width: 0 0 3px; border-radius: 0; box-shadow: 0 4px 0 var(--hitam); }
+.cap { background: var(--kuning); border: 2px solid var(--hitam); border-radius: 3px; transform: rotate(-3deg); display: inline-block; }
+.catatan { background: var(--kuning); font-weight: 600; }
+
+.angka:nth-child(1) { background: var(--biru); }
+.angka:nth-child(2) { background: var(--kuning); }
+.angka:nth-child(3) { background: var(--hijau-muda); }
+.angka:nth-child(4) { background: var(--merahmuda); }
+.angka b { font-size: 30px; font-weight: 900; }
+.angka span { color: var(--hitam); font-weight: 700; }
+
+.kartu { background: #fff; }
+.baris { border-left-width: 16px; box-shadow: 4px 4px 0 var(--hitam); }
+.baris:nth-child(5n+1) { border-left-color: var(--biru); }
+.baris:nth-child(5n+2) { border-left-color: var(--merahmuda); }
+.baris:nth-child(5n+3) { border-left-color: var(--hijau-muda); }
+.baris:nth-child(5n+4) { border-left-color: var(--oranye); }
+.baris:nth-child(5n) { border-left-color: var(--ungu); }
+.baris.mati { background: #e4e0d6; border-left-color: #8a8578; }
+.nama { font-weight: 900; }
+.lencana { background: var(--hijau-muda); color: var(--hitam); border: 2px solid var(--hitam); border-radius: 3px; }
+.lencana.abu { background: #cfcabd; color: var(--hitam); }
+
+/* Tombol */
+.btn {
+  border: 2.5px solid var(--hitam);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--hitam);
+  color: var(--hitam);
+  font-weight: 800;
+  background: #fff;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { border-color: var(--hitam); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--hitam); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--hitam); }
+.btn.utama { background: var(--hijau-muda); border-color: var(--hitam); color: var(--hitam); }
+.btn.merah { background: var(--koral); border-color: var(--hitam); color: var(--hitam); }
+.btn.merah.isi { background: var(--koral); color: var(--hitam); }
+.btn[data-aksi="isian"] { background: var(--biru); }
+.btn[data-aksi="link"] { background: var(--hijau-muda); }
+.btn[data-aksi="edit"] { background: var(--kuning); }
+.btn[data-aksi="status"] { background: var(--oranye); }
+.tautan { color: var(--hitam); }
+
+input, select, textarea {
+  border: 2.5px solid var(--hitam);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--hitam);
+}
+input:focus, select:focus, textarea:focus { box-shadow: 4px 4px 0 var(--hitam); outline: none; }
+:focus-visible { outline: 3px solid var(--hitam); outline-offset: 3px; }
+[aria-invalid="true"] { border-color: var(--merah); background: #ffd9d9; }
+.galat:not(:empty) { background: var(--koral); border: 2.5px solid var(--hitam); border-radius: 4px; padding: 8px 10px; color: var(--hitam); font-weight: 700; }
+
+dialog { background: var(--krem); }
+dialog::backdrop { background: #1119; }
+
+/* Masuk admin */
+#layarMasuk { background: var(--biru); }
+#formMasuk { background: #fff; box-shadow: 10px 10px 0 var(--hitam); }
+#formMasuk h1 { background: var(--kuning); border: 3px solid var(--hitam); padding: 8px 12px; text-align: center; transform: rotate(-2deg); }
+
+/* Form karyawan */
+.kop b:empty { display: none; }
+.kop img { border: 3px solid var(--hitam); border-radius: 6px; box-shadow: 6px 6px 0 var(--hitam); }
+.kop h1 { display: inline-block; background: var(--kuning); border: 3px solid var(--hitam); box-shadow: 4px 4px 0 var(--hitam); padding: 4px 16px; margin: 8px 0 10px; transform: rotate(-1.5deg); }
+.kop b { display: table; margin: 0 auto; background: var(--merahmuda); border: 2.5px solid var(--hitam); border-radius: 3px; padding: 3px 12px; }
+form#isian, .selesai, #takAda { background: #fff; }
+.langkah i { height: 12px; border: 2px solid var(--hitam); border-radius: 2px; background: #fff; }
+.langkah i.on:nth-child(1) { background: var(--koral); }
+.langkah i.on:nth-child(2) { background: var(--oranye); }
+.langkah i.on:nth-child(3) { background: var(--kuning); }
+.langkah i.on:nth-child(4) { background: var(--hijau-muda); }
+.langkah i.on:nth-child(5) { background: var(--biru); }
+.langkah i.on:nth-child(6) { background: var(--ungu); }
+.langkah i.on:nth-child(7) { background: var(--merahmuda); }
+section h2 { display: inline-block; background: var(--biru); border: 2.5px solid var(--hitam); border-radius: 3px; padding: 2px 12px; margin: 4px 0; }
+form .info { background: var(--biru); border-left: 3px solid var(--hitam); box-shadow: 4px 4px 0 var(--hitam); }
+form .info.seragam { background: var(--kuning); border-left-color: var(--hitam); }
+legend, form label { font-weight: 800; }
+
+.pilih span { border: 2.5px solid var(--hitam); border-radius: 4px; box-shadow: 3px 3px 0 var(--hitam); background: #fff; font-weight: 800; }
+.pilih input:checked + span { background: var(--merahmuda); border-color: var(--hitam); color: var(--hitam); transform: translate(3px, 3px); box-shadow: none; }
+.pilih input:focus-visible + span { outline: 3px solid var(--hitam); outline-offset: 3px; }
+.pilih.daftar label { border: 2.5px solid var(--hitam); border-radius: 4px; box-shadow: 3px 3px 0 var(--hitam); background: #fff; font-weight: 600; }
+.pilih.daftar label:has(input:checked) { background: var(--hijau-muda); border-color: var(--hitam); }
+.pilih.daftar span, .pilih.daftar input:checked + span { border: 0; box-shadow: none; background: none; transform: none; font-weight: inherit; }
+.pilih.daftar label input { accent-color: var(--hitam); }
+
+.gbr { box-shadow: 4px 4px 0 var(--hitam); margin-bottom: 16px; }
+td { border-bottom: 2px solid var(--hitam); }
+td:first-child { font-weight: 700; }
+#pratinjau img { border: 2.5px solid var(--hitam); border-radius: 4px; }
+form label.setuju { background: var(--kuning); border: 3px solid var(--hitam); border-radius: 6px; font-weight: 600; }

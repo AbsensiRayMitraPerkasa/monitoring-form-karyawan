@@ -67,9 +67,11 @@ function periksa(section) {
 function ringkas() {
   const nilai = n => form.elements[n].value;
   const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ["Nama lengkap", nilai("nama")],
+    ["Jenis kelamin", nilai("kelamin")], ["Status pernikahan", nilai("nikah")], ["Agama", nilai("agama")],
     ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
-    ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ["Bank", nilai("bank")],
-    ["Nomor rekening", nilai("rekening")], ["Pemilik rekening", nilai("pemilik")],
+    ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ...(nilai("punyarek") === "Punya rekening"
+      ? [["Bank", nilai("bank")], ["Nomor rekening", nilai("rekening")], ["Pemilik rekening", nilai("pemilik")]]
+      : [["Rekening bank", "Belum punya"]]),
     ["Ukuran baju", nilai("baju")], ["Ukuran celana", nilai("celana")], ["Ukuran sepatu", nilai("sepatu")]];
   const tabel = $("#ringkasan");
   tabel.textContent = "";
@@ -117,6 +119,17 @@ $$(".gbr").forEach(g => g.addEventListener("click", () => { $("img", zoom).src =
 zoom.addEventListener("click", () => zoom.close());
 
 form.addEventListener("change", e => {
+  if (e.target.name === "punyarek") {
+    const punya = e.target.value === "Punya rekening";
+    $("#kotakRek").hidden = !punya;
+    $("#tanpaRek").hidden = punya;
+    $("#galat").textContent = "";
+    $$("#kotakRek input").forEach(el => {
+      el.required = punya;
+      if (!punya) el.value = "";
+    });
+    return;
+  }
   if (e.target.name !== "bagian") return;
   const pilih = form.elements.divisi;
   const perlu = Boolean(divisi) && e.target.value === "PRODUKSI";
@@ -127,7 +140,7 @@ form.addEventListener("change", e => {
 
 async function mulai() {
   try {
-    lokasi = kode ? await rpc("mf_form", { p_kode: kode }) : null;
+    lokasi = kode ? await kirim("/rest/v1/rpc/mf_form", { p_kode: kode }) : null;
   } catch (e) {
     $("#takAda").textContent = e.message;
   }

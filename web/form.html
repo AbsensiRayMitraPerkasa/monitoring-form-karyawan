@@ -7,6 +7,7 @@
 <title>Form Data Karyawan</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="neo.css">
 </head>
 <body>
 <main class="form">
@@ -40,6 +41,9 @@
       <label id="kotakDivisi" hidden>Divisi produksi <select name="divisi"></select></label>
       <label>Nama lengkap (sesuai KTP) <input name="nama" autocomplete="name" required
         data-pola="^[A-Za-z][A-Za-z .,'\-]{2,}$" data-pesan="Hanya huruf, minimal 3 karakter."></label>
+      <fieldset class="pilih" data-nama="kelamin" data-pilihan="Laki-laki,Perempuan"><legend>Jenis kelamin</legend></fieldset>
+      <fieldset class="pilih" data-nama="nikah" data-pilihan="Belum menikah,Menikah,Cerai hidup,Cerai mati"><legend>Status pernikahan</legend></fieldset>
+      <fieldset class="pilih" data-nama="agama" data-pilihan="Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"><legend>Agama</legend></fieldset>
       <label>Alamat lengkap <textarea name="alamat" rows="3" autocomplete="street-address" required></textarea></label>
       <label>Nomor HP / WhatsApp <input name="hp" inputmode="tel" autocomplete="tel" required
         data-angka data-pola="^(0|62)\d{8,13}$" data-pesan="Awali dengan 0 atau 62, 10–15 angka."></label>
@@ -54,10 +58,14 @@
 
     <section data-judul="Rekening" hidden>
       <h2>Rekening</h2>
-      <label>Nama bank <input name="bank" placeholder="Contoh: BRI" required></label>
-      <label>Nomor rekening <input name="rekening" inputmode="numeric" required
+      <fieldset class="pilih daftar" data-nama="punyarek" data-pilihan="Punya rekening,Belum punya rekening"><legend>Apakah Anda punya rekening bank?</legend></fieldset>
+      <div id="kotakRek" hidden>
+      <label>Nama bank <input name="bank" placeholder="Contoh: BRI"></label>
+      <label>Nomor rekening <input name="rekening" inputmode="numeric"
         data-angka data-pola="^\d{6,20}$" data-pesan="Nomor rekening 6–20 angka."></label>
-      <label>Nama pemilik rekening <input name="pemilik" required></label>
+      <label>Nama pemilik rekening <input name="pemilik"></label>
+      </div>
+      <p class="sub" id="tanpaRek" hidden>Tidak apa-apa, lanjutkan saja ke langkah berikutnya.</p>
     </section>
 
     <section data-judul="Ukuran baju" hidden>
