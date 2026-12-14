@@ -1,0 +1,150 @@
+// Mode contoh: tidak ada data karyawan yang dikirim atau disimpan.
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function daftarLokasi() {
+  try {
+    const tersimpan = JSON.parse(localStorage.getItem("monitoring-lokasi-v1"));
+    if (tersimpan) return tersimpan;
+  } catch {}
+  return window.DATA_LOKASI || [];
+}
+const diminta = new URLSearchParams(location.search).get("lokasi");
+const lokasi = daftarLokasi().find(l => slug(l.nama) === diminta && l.aktif !== false);
+
+const form = $("#isian");
+const divisi = window.DATA_DIVISI?.[diminta]; // hanya lokasi yang punya daftar divisi
+const bagianHal = $$("section", form);
+let hal = 0;
+const foto = {}; // nama isian -> Blob hasil pengecilan
+
+$$("fieldset.pilih").forEach(f => {
+  for (const v of f.dataset.pilihan.split(",")) {
+    f.insertAdjacentHTML("beforeend",
+      `<label><input type="radio" name="${f.dataset.nama}" value="${v}" required><span>${v}</span></label>`);
+  }
+});
+
+async function kecilkan(file) {
+  const gambar = await createImageBitmap(file);
+  const skala = Math.min(1, 1600 / Math.max(gambar.width, gambar.height));
+  const kanvas = document.createElement("canvas");
+  kanvas.width = Math.round(gambar.width * skala);
+  kanvas.height = Math.round(gambar.height * skala);
+  const k = kanvas.getContext("2d");
+  k.fillStyle = "#fff";
+  k.fillRect(0, 0, kanvas.width, kanvas.height);
+  k.drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  return new Promise(ok => kanvas.toBlob(ok, "image/jpeg", 0.8));
+}
+
+let sedangProses = 0;
+$$('input[type="file"]').forEach(input => input.addEventListener("change", async () => {
+  delete foto[input.name];
+  const file = input.files[0];
+  if (!file) return;
+  sedangProses++;
+  try {
+    foto[input.name] = await kecilkan(file);
+    $("#galat").textContent = "";
+  } catch {
+    input.value = "";
+    $("#galat").textContent = "File itu tidak bisa dibaca. Pilih foto JPG atau PNG.";
+  }
+  sedangProses--;
+}));
+
+// Mengembalikan pesan untuk isian pertama yang salah, atau "" bila semua benar.
+function periksa(section) {
+  let pesan = "";
+  for (const el of $$("input, select, textarea", section)) {
+    if (el.type !== "file" && el.type !== "radio" && el.type !== "checkbox") {
+      el.value = el.hasAttribute("data-angka") ? el.value.replace(/[\s.+-]/g, "") : el.value.trim();
+    }
+    const nama = el.closest("fieldset")?.querySelector("legend").textContent
+      || el.closest("label").firstChild.textContent.trim();
+    let salah = "";
+    if (!el.validity.valid || (el.required && el.value === "")) salah = `${nama}: belum diisi.`;
+    if (el.value && el.dataset.pola && !new RegExp(el.dataset.pola).test(el.value)) salah = el.dataset.pesan;
+    if (salah && el.type === "checkbox") salah = "Centang pernyataan di atas sebelum mengirim.";
+    el.setAttribute("aria-invalid", salah ? "true" : "false");
+    pesan ||= salah;
+  }
+  return pesan;
+}
+
+function ringkas() {
+  const nilai = n => form.elements[n].value;
+  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ["Nama lengkap", nilai("nama")],
+    ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
+    ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ["Bank", nilai("bank")],
+    ["Nomor rekening", nilai("rekening")], ["Pemilik rekening", nilai("pemilik")],
+    ["Ukuran baju", nilai("baju")], ["Ukuran celana", nilai("celana")], ["Ukuran sepatu", nilai("sepatu")]];
+  const tabel = $("#ringkasan");
+  tabel.textContent = "";
+  for (const [a, b] of baris) {
+    const tr = tabel.insertRow();
+    tr.insertCell().textContent = a;
+    tr.insertCell().textContent = b;
+  }
+  $("#pratinjau").textContent = "";
+  for (const [kunci, judul] of [["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
+    const gbr = document.createElement("figure");
+    const img = new Image();
+    img.src = URL.createObjectURL(foto[kunci]);
+    img.alt = judul;
+    gbr.append(img, `${judul} · ${Math.round(foto[kunci].size / 1024)} KB`);
+    $("#pratinjau").append(gbr);
+  }
+}
+
+function tampil() {
+  bagianHal.forEach((s, i) => { s.hidden = i !== hal; });
+  $$("#langkah i").forEach((el, i) => el.classList.toggle("on", i <= hal));
+  $("#kembali").hidden = hal === 0;
+  const akhir = hal === bagianHal.length - 1;
+  $("#lanjut").textContent = akhir ? "Kirim" : "Lanjut";
+  if (akhir) ringkas();
+  $("#galat").textContent = "";
+  window.scrollTo(0, 0);
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (sedangProses) { $("#galat").textContent = "Foto masih diproses, tunggu sebentar."; return; }
+  const pesan = periksa(bagianHal[hal]);
+  if (pesan) { $("#galat").textContent = pesan; return; }
+  if (hal < bagianHal.length - 1) { hal++; tampil(); return; }
+  form.hidden = true;
+  form.reset();
+  $("#selesai").hidden = false;
+});
+$("#kembali").addEventListener("click", () => { hal--; tampil(); });
+
+const zoom = $("#zoom");
+$$(".gbr").forEach(g => g.addEventListener("click", () => { $("img", zoom).src = g.src; zoom.showModal(); }));
+zoom.addEventListener("click", () => zoom.close());
+
+form.addEventListener("change", e => {
+  if (e.target.name !== "bagian") return;
+  const pilih = form.elements.divisi;
+  const perlu = Boolean(divisi) && e.target.value === "PRODUKSI";
+  $("#kotakDivisi").hidden = !perlu;
+  pilih.required = perlu;
+  if (!perlu) pilih.value = "";
+});
+
+if (lokasi) {
+  if (divisi) {
+    const pilih = form.elements.divisi;
+    pilih.add(new Option("Pilih divisi…", ""));
+    divisi.forEach(d => pilih.add(new Option(d, d)));
+  }
+  $("#namaLokasi").textContent = lokasi.nama;
+  $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
+  form.hidden = false;
+  tampil();
+} else {
+  $("#takAda").hidden = false;
+}

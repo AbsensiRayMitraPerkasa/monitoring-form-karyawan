@@ -1,0 +1,62 @@
+:root {
+  --dongker: #1b365d;
+  --teks: #1e293b;
+  --redup: #64748b;
+  --garis: #e2e8f0;
+  --latar: #eef1f7;
+  --merah: #d63a2f;
+  --hijau: #15924a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--latar); color: var(--teks); font: 15px/1.45 Inter, "Segoe UI", system-ui, sans-serif; }
+.atas { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--garis); }
+h1 { margin: 0; font-size: 20px; color: var(--dongker); }
+h2 { margin: 0; font-size: 17px; color: var(--dongker); }
+.cap { font: 700 11px ui-monospace, Consolas, monospace; border: 1px solid var(--dongker); border-radius: 99px; padding: 2px 8px; background: #e8eef7; vertical-align: 2px; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.catatan { margin: 0 0 14px; padding: 10px 14px; background: #fff7e6; border: 1px solid #f3d9a0; border-radius: 10px; font-size: 13px; }
+.tautan { border: 0; background: none; color: var(--dongker); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 0 0 6px; }
+
+.ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.angka { background: #fff; border: 1px solid var(--garis); border-radius: 12px; padding: 12px 16px; }
+.angka b { display: block; font-size: 24px; color: var(--dongker); }
+.angka span { color: var(--redup); font-size: 13px; }
+
+.kartu { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+.judul { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.saring { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.saring input { flex: 1 1 240px; }
+input, select { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: inherit; min-width: 0; }
+.hasil { color: var(--redup); font-size: 13px; margin: 10px 2px; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+.baris { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 16px; margin-bottom: 10px; border: 1px solid var(--garis); border-left: 3px solid var(--dongker); border-radius: 12px; box-shadow: 0 1px 4px rgba(15, 23, 42, .05); }
+.baris.mati { border-left-color: #94a3b8; background: #f8fafc; }
+.info { flex: 1 1 320px; min-width: 0; }
+.nama { font-weight: 700; overflow-wrap: anywhere; }
+.slug { display: block; color: var(--redup); font: 12px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.rinci { display: block; color: var(--redup); font-size: 12.5px; margin-top: 2px; }
+.lencana { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: #e4f6ec; color: var(--hijau); }
+.lencana.abu { background: #eef2f6; color: var(--redup); }
+.tombol { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.btn { font: inherit; font-size: 13px; font-weight: 600; line-height: 1;padding: 9px 13px; border-radius: 9px; border: 1px solid var(--garis); background: #fff; color: var(--dongker); cursor: pointer; }
+.btn:hover { border-color: var(--dongker); }
+.btn.utama { background: var(--dongker); border-color: var(--dongker); color: #fff; }
+.btn.merah { color: var(--merah); border-color: var(--merah); }
+.btn.merah.isi { background: var(--merah); color: #fff; }
+:focus-visible { outline: 3px solid #7aa2e3; outline-offset: 1px; }
+
+dialog { width: min(560px, calc(100vw - 24px)); max-height: 90vh; border: 0; border-radius: 16px; padding: 20px; box-shadow: 0 20px 60px rgba(15, 23, 42, .3); color: inherit; }
+dialog::backdrop { background: rgba(15, 23, 42, .45); }
+dialog h3 { margin: 0 0 12px; color: var(--dongker); }
+label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+label input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+.bagian { display: grid; grid-template-columns: 1.1fr 1.3fr 80px auto; gap: 6px; margin-bottom: 6px; }
+.kaki { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.galat { color: var(--merah); font-size: 13px; min-height: 1.4em; margin: 8px 0 0; }
+
+@media (max-width: 560px) {
+  .bagian { grid-template-columns: 1fr 1fr; }
+}
+.btn { text-decoration: none; display: inline-block; }

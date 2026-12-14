@@ -1,0 +1,45 @@
+body { font-size: 16px; }
+main.form { max-width: 680px; }
+.kop { text-align: center; margin: 4px 0 14px; color: var(--dongker); }
+.kop img { display: block; width: 100%; height: auto; border-radius: 12px; margin-bottom: 10px; }
+.kop h1 { margin: 2px 0; }
+form, .selesai, #takAda { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+[hidden] { display: none !important; }
+.langkah { display: flex; gap: 5px; margin-bottom: 16px; }
+.langkah i { flex: 1; height: 6px; border-radius: 9px; background: var(--garis); }
+.langkah i.on { background: var(--dongker); }
+.info { background: #f3f6fb; border-left: 4px solid var(--dongker); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; }
+.info ol { margin: 6px 0 0; padding-left: 20px; }
+.sub { color: var(--redup); font-size: 14px; margin: 4px 0 10px; }
+form label { margin: 14px 0 0; font-size: 14px; }
+form label select, form label textarea, form label input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+textarea { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; resize: vertical; }
+[aria-invalid="true"] { border-color: var(--merah); background: #fff6f5; }
+.gbr { display: block; width: 100%; border: 1px solid var(--garis); border-radius: 12px; margin-bottom: 10px; cursor: zoom-in; }
+fieldset { border: 0; padding: 0; margin: 14px 0 0; }
+legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.pilih label { display: inline-block; margin: 0 6px 8px 0; }
+.pilih label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pilih span { display: block; min-width: 58px; text-align: center; padding: 12px 8px; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.pilih input:checked + span { background: var(--dongker); border-color: var(--dongker); color: #fff; }
+.pilih input:focus-visible + span { outline: 3px solid #7aa2e3; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td { padding: 8px 4px; border-bottom: 1px solid var(--garis); vertical-align: top; overflow-wrap: anywhere; }
+td:first-child { color: var(--redup); width: 42%; }
+#pratinjau { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+#pratinjau figure { margin: 0; font-size: 12px; color: var(--redup); }
+#pratinjau img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid var(--garis); }
+form label.setuju { display: flex; gap: 10px; background: #fff9ec; border: 1px solid #f3d9a0; border-radius: 10px; padding: 12px; font-weight: 400; }
+form label.setuju input { width: 20px; height: 20px; flex: none; margin: 0; }
+.kaki .btn { font-size: 15px; padding: 12px 20px; }
+.kaki .utama { flex: 1; }
+#zoom { width: calc(100vw - 16px); max-width: 1200px; padding: 10px; text-align: center; overflow: auto; }
+#zoom img { width: max(100%, 720px); max-width: none; display: block; margin: 0 auto 8px; }
+#zoom .btn { position: sticky; left: 0; }
+.info.seragam { background: #fff9ec; border-left-color: #c98a1b; }
+.info.seragam p { margin: 6px 0 0; }
+.pilih.daftar label { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 400; cursor: pointer; }
+.pilih.daftar label input { position: static; opacity: 1; width: 18px; height: 18px; flex: none; margin: 0; display: inline-block; accent-color: var(--dongker); }
+.pilih.daftar span { display: inline; min-width: 0; text-align: left; padding: 0; border: 0; background: none; color: inherit; }
+.pilih.daftar input:checked + span { background: none; color: inherit; font-weight: 700; }
+.pilih.daftar label:has(input:checked) { border-color: var(--dongker); background: #eef3fb; }

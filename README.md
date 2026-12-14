@@ -19,10 +19,13 @@ Aplikasi web untuk pengisian data karyawan per lokasi dan pemantauan kelengkapan
 ## Isi repo
 | Folder | Isi |
 |---|---|
-| `web/` | tampilan form dan dashboard (belum dibuat) |
+| `web/` | contoh tampilan super admin (`index.html`) dan form karyawan (`form.html?lokasi=...`); belum mengirim data |
 | `supabase/migrations/` | struktur database |
 | `apps-script/` | jembatan ke Google Drive dan Sheet (belum dibuat) |
 
 ## Aturan
 - Jangan menyimpan data karyawan, data klien, atau foto di repo ini.
 - Jangan menyimpan kunci `secret` / `service_role` atau password database.
+
+## Data lokal
+`web/data/lokasi.js` dan `web/data/divisi.js` berisi data klien, jadi tidak ikut di repo. Tanpa kedua file itu daftar lokasi dan pilihan divisi kosong.

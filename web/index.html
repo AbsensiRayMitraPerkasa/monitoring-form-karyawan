@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring Data Karyawan — Super Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="atas">
+  <h1>Super Admin <span class="cap">MASTER</span></h1>
+  <button class="btn merah" data-aksi="keluar">Keluar</button>
+</header>
+
+<main>
+  <p class="catatan">
+    Mode contoh: tambah, edit, dan hapus hanya tersimpan di browser ini, belum mengubah Supabase.
+    <button class="tautan" data-aksi="reset">Kembalikan data awal</button>
+  </p>
+
+  <section class="ringkas" id="ringkas"></section>
+
+  <section class="kartu">
+    <div class="judul">
+      <h2>Daftar Lokasi</h2>
+      <button class="btn utama" data-aksi="tambah">+ Tambah Lokasi Baru</button>
+    </div>
+    <div class="saring">
+      <input id="cari" type="search" placeholder="Cari nama lokasi…" aria-label="Cari nama lokasi">
+      <select id="kategori" aria-label="Saring kategori"></select>
+      <select id="keadaan" aria-label="Saring status">
+        <option value="">Semua status</option>
+        <option value="aktif">Aktif</option>
+        <option value="nonaktif">Nonaktif</option>
+      </select>
+    </div>
+    <p class="hasil" id="hasil"></p>
+    <ul id="daftar"></ul>
+  </section>
+</main>
+
+<dialog id="dialog"></dialog>
+
+<script src="data/lokasi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

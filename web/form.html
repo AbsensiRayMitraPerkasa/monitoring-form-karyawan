@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Data Karyawan</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="form.css">
+</head>
+<body>
+<main class="form">
+  <p class="catatan"><b>Contoh tampilan.</b> Isian dan foto belum dikirim atau disimpan ke mana pun.</p>
+  <header class="kop">
+    <img src="img/header.png" alt="RAYMP — PT. Ray Mitra Perkasa, layanan outsourcing">
+    <h1>Form Data Karyawan</h1>
+    <b id="namaLokasi"></b>
+  </header>
+  <p class="kartu" id="takAda" hidden>Link form ini tidak berlaku. Minta link yang benar ke admin.</p>
+
+  <form id="isian" novalidate hidden>
+    <div class="langkah" id="langkah" aria-hidden="true"></div>
+
+    <section data-judul="Data diri">
+      <div class="info">
+        <b>MOHON DIBACA DENGAN TELITI</b>
+        <ol>
+          <li>Tulis nama lengkap sesuai KTP.</li>
+          <li>Siapkan foto KTP, foto Kartu Keluarga, dan pas foto.</li>
+          <li>Lihat tabel ukuran dulu, lalu pilih ukuran sesuai badan Anda yang sebenarnya.</li>
+          <li>Data yang dikirim dianggap <strong>final</strong>. Form hanya diisi <strong>satu kali</strong> per orang; kalau ada kesalahan, hubungi admin.</li>
+        </ol>
+      </div>
+      <div class="info seragam">
+        <b>KETENTUAN SERAGAM</b>
+        <p>Pengisian form ini <strong>bukan jaminan</strong> pemberian seragam. Jenis dan jumlah seragam (baju, celana, sepatu, dan jumlah stel) menyesuaikan ketentuan kontrak dan anggaran masing-masing lokasi, sehingga bisa berbeda antar lokasi.</p>
+      </div>
+      <h2>Data diri</h2>
+      <fieldset class="pilih daftar" data-nama="bagian" data-pilihan="KEAMANAN (SECURITY),KEBERSIHAN (CLEANING SERVICE),PENGEMUDI (DRIVER),PRAMUBAKTI /ADMINISTRASI / PTSP / FO,PENGAWAS (LEADER),PRODUKSI,TEKNISI,SALES,TENAGA LAPANGAN"><legend>Bagian kerja</legend></fieldset>
+      <label id="kotakDivisi" hidden>Divisi produksi <select name="divisi"></select></label>
+      <label>Nama lengkap (sesuai KTP) <input name="nama" autocomplete="name" required
+        data-pola="^[A-Za-z][A-Za-z .,'\-]{2,}$" data-pesan="Hanya huruf, minimal 3 karakter."></label>
+      <label>Alamat lengkap <textarea name="alamat" rows="3" autocomplete="street-address" required></textarea></label>
+      <label>Nomor HP / WhatsApp <input name="hp" inputmode="tel" autocomplete="tel" required
+        data-angka data-pola="^(0|62)\d{8,13}$" data-pesan="Awali dengan 0 atau 62, 10–15 angka."></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required
+        data-pola="^[^@\s]+@[^@\s]+\.[^@\s]+$" data-pesan="Format email belum benar."></label>
+      <label>NIK (nomor KTP) <input name="nik" inputmode="numeric" required
+        data-angka data-pola="^\d{16}$" data-pesan="NIK harus 16 angka."></label>
+      <label>Nomor Kartu Keluarga <input name="kk" inputmode="numeric" required
+        data-angka data-pola="^\d{16}$" data-pesan="Nomor KK harus 16 angka."></label>
+      <label>Nama ibu kandung <input name="ibu" required></label>
+    </section>
+
+    <section data-judul="Rekening" hidden>
+      <h2>Rekening</h2>
+      <label>Nama bank <input name="bank" placeholder="Contoh: BRI" required></label>
+      <label>Nomor rekening <input name="rekening" inputmode="numeric" required
+        data-angka data-pola="^\d{6,20}$" data-pesan="Nomor rekening 6–20 angka."></label>
+      <label>Nama pemilik rekening <input name="pemilik" required></label>
+    </section>
+
+    <section data-judul="Ukuran baju" hidden>
+      <h2>Ukuran baju</h2>
+      <p class="sub">Lihat cara mengukur dan tabelnya. Ketuk gambar untuk memperbesar.</p>
+      <img class="gbr" src="img/cara-baju.png" alt="Cara mengukur baju">
+      <img class="gbr" src="img/tabel-baju.png" alt="Tabel ukuran baju">
+      <fieldset class="pilih" data-nama="baju" data-pilihan="S,M,L,XL,XXL,L4,L5,L6,L7"><legend>Ukuran baju</legend></fieldset>
+    </section>
+
+    <section data-judul="Ukuran celana" hidden>
+      <h2>Ukuran celana</h2>
+      <p class="sub">Lihat cara mengukur dan tabelnya. Ketuk gambar untuk memperbesar.</p>
+      <img class="gbr" src="img/cara-celana.png" alt="Cara mengukur celana">
+      <img class="gbr" src="img/tabel-celana.png" alt="Tabel ukuran celana">
+      <fieldset class="pilih" data-nama="celana" data-pilihan="30,32,34,36,38,40,42,44"><legend>Ukuran celana</legend></fieldset>
+    </section>
+
+    <section data-judul="Ukuran sepatu" hidden>
+      <h2>Ukuran sepatu</h2>
+      <fieldset class="pilih" data-nama="sepatu" data-pilihan="36,37,38,39,40,41,42,43,44,45,46,47"><legend>Nomor sepatu yang biasa dipakai</legend></fieldset>
+    </section>
+
+    <section data-judul="Foto" hidden>
+      <h2>Unggah foto</h2>
+      <p class="sub">Foto harus jelas dan terbaca. Ukurannya diperkecil otomatis.</p>
+      <label>Foto KTP <input type="file" name="ktp" accept="image/*" required></label>
+      <label>Foto Kartu Keluarga <input type="file" name="fotokk" accept="image/*" required></label>
+      <label>Pas foto <input type="file" name="pasfoto" accept="image/*" required></label>
+    </section>
+
+    <section data-judul="Periksa" hidden>
+      <h2>Periksa kembali</h2>
+      <table id="ringkasan"></table>
+      <div id="pratinjau"></div>
+      <label class="setuju"><input type="checkbox" name="final" required>
+        <span>Saya sudah memeriksa data di atas dan benar. Saya mengerti data ini <b>final</b> dan form tidak bisa diisi ulang.</span></label>
+    </section>
+
+    <p class="galat" role="alert" id="galat"></p>
+    <div class="kaki">
+      <button type="button" class="btn" id="kembali">Kembali</button>
+      <button class="btn utama" id="lanjut">Lanjut</button>
+    </div>
+  </form>
+
+  <div class="kartu selesai" id="selesai" hidden>
+    <h2>Selesai</h2>
+    <p>Ini masih contoh tampilan, jadi data Anda <b>belum dikirim</b>.</p>
+  </div>
+</main>
+<dialog id="zoom"><img alt="Gambar diperbesar"><button class="btn">Tutup</button></dialog>
+<script src="data/lokasi.js"></script>
+<script src="data/divisi.js"></script>
+<script src="form.js"></script>
+</body>
+</html>
