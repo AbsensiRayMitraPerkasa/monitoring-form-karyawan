@@ -17,13 +17,14 @@
 <main>
   <p class="catatan" id="pesan" role="alert" hidden></p>
   <section class="ringkas" id="ringkas"></section>
-  <section class="kartu" id="kartuTemplat">
-    <div class="judul">
-      <h2>Template PKWT</h2>
-      <button class="btn utama" data-aksi="templat">+ Pasang template</button>
+  <section class="kartu">
+    <div class="judul"><h2>Aturan PKWT</h2></div>
+    <p class="hasil">Isi sekali untuk tiap bagian kerja; dokumen Word disusun otomatis.</p>
+    <ul id="aturan"></ul>
+    <div class="saring">
+      <select id="bagianLain" aria-label="Bagian kerja lain"></select>
+      <button class="btn" data-aksi="atur-lain">Atur bagian lain</button>
     </div>
-    <p class="hasil">Satu file Word untuk tiap bagian kerja di lokasi ini.</p>
-    <ul id="templat"></ul>
   </section>
   <section class="kartu">
     <div class="judul">

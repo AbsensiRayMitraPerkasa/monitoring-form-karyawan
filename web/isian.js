@@ -31,7 +31,7 @@ const KOLOM = [
 ];
 const BOLEH_KOSONG = ["divisi", "kontrak", "bank", "rekening", "pemilik"];
 const BAGIAN = KOLOM[0][2];
-let templat = [];          // semua template di semua lokasi (tanpa isi file)
+let diatur = [];           // lokasi+bagian yang aturan PKWT-nya sudah disimpan
 const dipilih = new Set(); // id karyawan yang dicentang
 
 const aman = t => String(t ?? "").replace(/[&<>"']/g, c =>
@@ -67,7 +67,7 @@ function gambar() {
       </div>
     </li>`).join("");
   $("#semua").checked = tampil.length > 0 && tampil.every(i => dipilih.has(i.id));
-  gambarTemplat();
+  gambarAturan();
 }
 
 function buka(isi) {
@@ -120,7 +120,7 @@ function formIsian(i) {
 
 async function muat() {
   try {
-    [data, templat] = await Promise.all([rpc("mf_daftar_isian", { p_lokasi_id: idLokasi }), rpc("mf_daftar_templat")]);
+    [data, diatur] = await Promise.all([rpc("mf_daftar_isian", { p_lokasi_id: idLokasi }), rpc("mf_pkwt_daftar")]);
     if (!data) return pesan("Lokasi tidak ditemukan.");
     pesan("");
     gambar();
@@ -146,7 +146,7 @@ dialog.addEventListener("change", e => { if (e.target.name === "bagian") aturPro
 dialog.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target;
-  if (form.id === "formTemplat") return simpanTemplat(form);
+  if (form.id === "formAturan") return simpanAturan(form);
   if (form.id === "formPkwt") return buatPkwt(form);
   const isi = Object.fromEntries(new FormData(form));
   for (const k of ["hp", "nik", "kk", "rekening"]) isi[k] = isi[k].replace(/[\s.+-]/g, "");
@@ -163,10 +163,8 @@ document.addEventListener("click", e => {
   const id = Number(tombol.closest("[data-id]")?.dataset.id);
   const i = data?.isian.find(x => x.id === id);
 
-  if (aksi === "templat") formTemplat();
-  else if (aksi === "unduh-templat") unduhTemplat(tombol.dataset.bagian);
-  else if (aksi === "buang-templat") hapusTemplat(tombol.dataset.bagian);
-  else if (aksi === "buang-templat-ya") ubah("mf_hapus_templat", { p_lokasi_id: idLokasi, p_bagian: tombol.dataset.bagian });
+  if (aksi === "atur") formAturan(tombol.dataset.bagian);
+  else if (aksi === "atur-lain") formAturan($("#bagianLain").value);
   else if (aksi === "pkwt") formPkwt();
   else if (aksi === "edit") formIsian(i);
   else if (aksi === "tutup") dialog.close();
@@ -183,63 +181,61 @@ document.addEventListener("click", e => {
   else if (aksi === "hapus-ya") ubah("mf_hapus_isian", { p_id: id });
 });
 
-// ---------- Template dan dokumen PKWT ----------
-const milikLokasi = () => templat.filter(t => t.lokasi_id === idLokasi);
+// ---------- Aturan dan dokumen PKWT ----------
+// [kunci, label, jumlah baris] — baris 1 berarti isian pendek.
+const ATUR_KLIEN = [
+  ["klien", "Nama klien / tempat kerja", 1], ["jabatan", "Jabatan", 1], ["kode", "Kode nomor surat", 1],
+  ["gaji", "Gaji pokok (mis. Rp 2.500.000 per bulan)", 1], ["tempat_ttd", "Tempat tanda tangan", 1],
+  ["ruang_lingkup", "Ruang lingkup pekerjaan", 6], ["evaluasi", "Perpanjangan dan evaluasi", 4],
+  ["tata_tertib", "Tata tertib", 6], ["tunjangan", "Tunjangan", 3], ["thr", "THR, kompensasi, BPJS, pembayaran", 5],
+  ["jam_kerja", "Hari dan jam kerja", 4], ["seragam", "Seragam", 2],
+];
+const ATUR_TETAP = [
+  ["umum", "Ketentuan umum", 6], ["penugasan", "Penugasan dan penempatan", 5], ["sanksi", "Sanksi", 10],
+  ["phk", "Pemutusan hubungan kerja", 10], ["penutup", "Penutup", 8], ["penanda_nama", "Nama penanda tangan perusahaan", 1],
+  ["penanda_jabatan", "Jabatan penanda tangan", 1], ["alamat_perusahaan", "Alamat perusahaan", 1],
+  ["jenis_usaha", "Jenis usaha", 1], ["kontak", "Alamat dan kontak di kop surat", 4],
+];
+const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"], ["kode", "kode nomor"], ["gaji", "gaji pokok"],
+  ["tempat_ttd", "tempat tanda tangan"], ["ruang_lingkup", "ruang lingkup"], ["jam_kerja", "jam kerja"]];
 
-function gambarTemplat() {
-  $("#templat").innerHTML = milikLokasi().map(t => `
+const sudahDiatur = bagian => diatur.some(t => t.lokasi_id === idLokasi && t.bagian === bagian);
+
+function gambarAturan() {
+  const bagian = BAGIAN.filter(b => sudahDiatur(b) || data.isian.some(i => i.bagian === b));
+  $("#aturan").innerHTML = bagian.map(b => `
     <li class="baris">
-      <div class="info"><span class="nama">${aman(t.bagian)}</span><span class="rinci">${aman(t.nama_file)}</span></div>
-      <div class="tombol">
-        <button class="btn" data-aksi="unduh-templat" data-bagian="${aman(t.bagian)}">Unduh</button>
-        <button class="btn merah" data-aksi="buang-templat" data-bagian="${aman(t.bagian)}">Hapus</button>
-      </div>
-    </li>`).join("") || "<li class='hasil'>Belum ada template.</li>";
+      <div class="info"><span class="nama">${aman(b)}</span> <span class="lencana ${sudahDiatur(b) ? "" : "abu"}">${sudahDiatur(b) ? "SUDAH DIATUR" : "BELUM DIATUR"}</span></div>
+      <div class="tombol"><button class="btn" data-aksi="atur" data-bagian="${aman(b)}">Atur</button></div>
+    </li>`).join("");
+  $("#bagianLain").innerHTML = BAGIAN.filter(b => !bagian.includes(b)).map(b => `<option>${aman(b)}</option>`).join("");
 }
 
-const keBase64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-const dariBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-
-function unduh(nama, isi) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([isi]));
-  a.download = nama.replace(/[\\/:*?"<>|]+/g, "-");
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+// Teks tersimpan, dilengkapi nama klien dan kode bawaan dari nama lokasi.
+async function ambilAturan(bagian, lokasi = idLokasi) {
+  const isi = await rpc("mf_pkwt_ambil", { p_lokasi_id: lokasi, p_bagian: bagian });
+  isi.klien ||= data.nama;
+  isi.kode ||= (data.nama.match(/[A-Za-z0-9]+/g) || []).map(k => k[0]).join("").toUpperCase(); // singkatan, bisa diubah
+  return isi;
 }
 
-const ambilTemplat = (lokasi, bagian) => rpc("mf_ambil_templat", { p_lokasi_id: lokasi, p_bagian: bagian });
+const kolomAturan = (isi, [kunci, label, baris]) => `<label>${label} ${baris === 1
+  ? `<input name="${kunci}" value="${aman(isi[kunci])}">`
+  : `<textarea name="${kunci}" rows="${baris}">${aman(isi[kunci])}</textarea>`}</label>`;
 
-async function unduhTemplat(bagian) {
-  try {
-    const t = await ambilTemplat(idLokasi, bagian);
-    unduh(t.nama_file, dariBase64(t.isi));
-  } catch (e) { pesan(e.message); }
-}
-
-function hapusTemplat(bagian) {
+async function formAturan(bagian) {
+  let isi;
+  try { isi = await ambilAturan(bagian); } catch (e) { return pesan(e.message); }
+  const lain = diatur.filter(t => !(t.lokasi_id === idLokasi && t.bagian === bagian));
   buka(`
-    <div>
-      <h3>Hapus template?</h3>
-      <p class="galat" role="alert"></p>
-      <p>Template <b>${aman(bagian)}</b> di lokasi ini akan dihapus.</p>
-      <div class="kaki">
-        <button class="btn" data-aksi="tutup">Batal</button>
-        <button class="btn merah isi" data-aksi="buang-templat-ya" data-bagian="${aman(bagian)}">Ya, hapus</button>
+    <form id="formAturan" data-bagian="${aman(bagian)}">
+      <h3>Aturan PKWT — ${aman(bagian)}</h3>
+      ${lain.length ? `<label>Salin isi dari <select id="salinDari"><option value="">—</option>${lain.map(t =>
+        `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
+      <p class="sub">Awali baris dengan "- " untuk butir bernomor, dua spasi lalu "- " untuk butir huruf. {KLIEN} dan {JABATAN} terisi otomatis.</p>
+      <div class="atur">${ATUR_KLIEN.map(k => kolomAturan(isi, k)).join("")}
+        <details><summary>Pasal tetap (jarang diubah)</summary>${ATUR_TETAP.map(k => kolomAturan(isi, k)).join("")}</details>
       </div>
-    </div>`);
-}
-
-function formTemplat() {
-  const lain = templat.filter(t => t.lokasi_id !== idLokasi);
-  buka(`
-    <form id="formTemplat">
-      <h3>Pasang template PKWT</h3>
-      <label>Bagian kerja <select name="bagian" required>${BAGIAN.map(b => `<option>${aman(b)}</option>`).join("")}</select></label>
-      <label>File Word (.docx) <input name="berkas" type="file" accept=".docx"></label>
-      ${lain.length ? `<label>atau salin dari lokasi lain <select name="salin"><option value="">—</option>${lain.map(t =>
-        `<option value="${templat.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
-      <p class="sub">Penanda yang diisi otomatis: {NOMOR} {HARI} {TANGGAL} {BULAN} {TAHUN} {TANGGAL_SURAT} {NAMA} {NIK} {TEMPAT_LAHIR} {TANGGAL_LAHIR} {ALAMAT} {MULAI} {SELESAI}</p>
       <p class="galat" role="alert"></p>
       <div class="kaki">
         <button type="button" class="btn" data-aksi="tutup">Batal</button>
@@ -248,28 +244,33 @@ function formTemplat() {
     </form>`);
 }
 
-async function simpanTemplat(form) {
-  const galat = t => { $(".galat", form).textContent = t; };
-  const file = form.elements.berkas.files[0];
-  const salin = form.elements.salin?.value;
-  if (!file && !salin) return galat("Pilih file Word atau template yang disalin.");
+// Mengisi form dari lokasi lain tanpa menimpa identitas klien ini; baru tersimpan setelah Simpan.
+async function salinAturan(nomor) {
+  const form = $("#formAturan");
+  const sumber = diatur[Number(nomor)];
+  try {
+    const isi = await rpc("mf_pkwt_ambil", { p_lokasi_id: sumber.lokasi_id, p_bagian: sumber.bagian });
+    for (const [kunci] of [...ATUR_KLIEN, ...ATUR_TETAP]) {
+      if (!["klien", "kode", "tempat_ttd"].includes(kunci)) form.elements[kunci].value = isi[kunci] ?? "";
+    }
+  } catch (e) { $(".galat", form).textContent = e.message; }
+}
+
+async function simpanAturan(form) {
   const tombol = $(".btn.utama", form);
   tombol.disabled = true;
-  try {
-    let nama, isi;
-    if (file) {
-      if (file.size > 2000000) throw new Error("File terlalu besar (maksimal 2 MB). Kecilkan gambar di dalamnya.");
-      const byte = new Uint8Array(await file.arrayBuffer());
-      if (!bacaZip(byte).some(e => e.nama === "word/document.xml")) throw new Error("File itu bukan file Word (.docx).");
-      [nama, isi] = [file.name, keBase64(byte)];
-    } else {
-      const sumber = templat[Number(salin)];
-      ({ nama_file: nama, isi } = await ambilTemplat(sumber.lokasi_id, sumber.bagian));
-    }
-    await ubah("mf_simpan_templat", { p_lokasi_id: idLokasi, p_bagian: form.elements.bagian.value, p_nama_file: nama, p_isi: isi });
-  } catch (e) { galat(e.message); }
+  await ubah("mf_pkwt_simpan", { p_lokasi_id: idLokasi, p_bagian: form.dataset.bagian, p_isi: Object.fromEntries(new FormData(form)) });
   tombol.disabled = false;
 }
+
+const unduh = (nama, isi) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([isi]));
+  a.download = namaAman(nama);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+const namaAman = n => n.replace(/[\\/:*?"<>|]+/g, "-");
 
 function formPkwt() {
   if (!dipilih.size) return pesan("Centang dulu karyawan yang mau dibuatkan PKWT.");
@@ -300,36 +301,40 @@ async function buatPkwt(form) {
   const f = Object.fromEntries(new FormData(form));
   if (f.selesai < f.mulai) return galat("Tanggal selesai lebih awal dari tanggal mulai.");
   const orang = data.isian.filter(i => dipilih.has(i.id));
-  const tanpa = [...new Set(orang.map(i => i.bagian).filter(b => !milikLokasi().some(t => t.bagian === b)))];
-  if (tanpa.length) return galat("Belum ada template untuk bagian: " + tanpa.join(", "));
   const belumLengkap = orang.filter(i => !i.tempat_lahir || !i.tgl_lahir).map(i => i.nama);
   if (belumLengkap.length) return galat("Tempat/tanggal lahir belum diisi: " + belumLengkap.join(", "));
   const tombol = $(".btn.utama", form);
   tombol.disabled = true;
   try {
-    const simpanan = {}, takDikenal = new Set(), hasil = [];
-    let nomor = Number(f.nomor);
-    for (const i of orang) {
-      simpanan[i.bagian] ||= dariBase64((await ambilTemplat(idLokasi, i.bagian)).isi);
-      const nilai = {
-        NOMOR: String(nomor), HARI: tgl(f.surat, { weekday: "long" }), TANGGAL: tgl(f.surat, { day: "2-digit" }),
-        BULAN: tgl(f.surat, { month: "long" }), TAHUN: f.surat.slice(0, 4), TANGGAL_SURAT: tgl(f.surat),
-        NAMA: i.nama, NIK: i.nik, TEMPAT_LAHIR: i.tempat_lahir, TANGGAL_LAHIR: tgl(i.tgl_lahir),
-        ALAMAT: i.alamat, MULAI: tgl(f.mulai), SELESAI: tgl(f.selesai),
-      };
-      hasil.push({ nama: `PKWT ${nomor} ${i.nama}.docx`, isi: await isiDocx(simpanan[i.bagian], nilai, takDikenal) });
-      nomor++;
+    const aturan = {}, kurang = [];
+    for (const bagian of new Set(orang.map(i => i.bagian))) {
+      aturan[bagian] = await ambilAturan(bagian);
+      const kosong = WAJIB_PKWT.filter(([k]) => !String(aturan[bagian][k] ?? "").trim()).map(([, label]) => label);
+      if (kosong.length) kurang.push(`${bagian}: ${kosong.join(", ")}`);
     }
-    if (hasil.length === 1) unduh(hasil[0].nama, hasil[0].isi);
-    else unduh(`PKWT ${data.nama}.zip`, buatZip(hasil.map(h => berkas(h.nama.replace(/[\\/:*?"<>|]+/g, "-"), h.isi))));
+    if (kurang.length) throw new Error("Aturan PKWT belum lengkap. " + kurang.join("; ") + ". Klik Atur.");
+    const res = await fetch("img/logo.png");
+    const logo = new Uint8Array(await res.arrayBuffer());
+    let nomor = Number(f.nomor);
+    const hasil = orang.map(i => {
+      const isi = buatPkwtDocx(aturan[i.bagian], {
+        nomor, hari: tgl(f.surat, { weekday: "long" }), tanggal: tgl(f.surat, { day: "2-digit" }),
+        bulan: tgl(f.surat, { month: "long" }), tahun: f.surat.slice(0, 4), tanggalSurat: tgl(f.surat),
+        nama: i.nama, nik: i.nik, tempatLahir: i.tempat_lahir, tanggalLahir: tgl(i.tgl_lahir), kelamin: i.kelamin,
+        alamat: i.alamat, mulai: tgl(f.mulai), selesai: tgl(f.selesai),
+      }, logo);
+      return { nama: namaAman(`PKWT ${nomor++} ${i.nama}.docx`), data: isi };
+    });
+    if (hasil.length === 1) unduh(hasil[0].nama, hasil[0].data);
+    else unduh(`PKWT ${data.nama}.zip`, buatZip(hasil));
     dialog.close();
-    if (takDikenal.size) pesan("Penanda ini tidak dikenal dan dibiarkan: " + [...takDikenal].join(" "));
   } catch (e) { galat(e.message); }
   tombol.disabled = false;
 }
 
 document.addEventListener("change", e => {
-  if (e.target.id === "semua") {
+  if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
+  else if (e.target.id === "semua") {
     $("#daftar").querySelectorAll("[data-id]").forEach(li => {
       const centang = $(".pilihan", li);
       centang.checked = e.target.checked;
