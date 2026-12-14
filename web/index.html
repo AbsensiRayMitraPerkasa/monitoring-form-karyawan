@@ -8,16 +8,24 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section id="layarMasuk" hidden>
+  <form id="formMasuk" class="kartu">
+    <h1>Masuk Admin</h1>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Kata sandi <input name="sandi" type="password" autocomplete="current-password" required></label>
+    <p class="galat" id="galatMasuk" role="alert"></p>
+    <button class="btn utama">Masuk</button>
+  </form>
+</section>
+
+<div id="aplikasi" hidden>
 <header class="atas">
   <h1>Super Admin <span class="cap">MASTER</span></h1>
   <button class="btn merah" data-aksi="keluar">Keluar</button>
 </header>
 
 <main>
-  <p class="catatan">
-    Mode contoh: tambah, edit, dan hapus hanya tersimpan di browser ini, belum mengubah Supabase.
-    <button class="tautan" data-aksi="reset">Kembalikan data awal</button>
-  </p>
+  <p class="catatan" id="pesan" role="alert" hidden></p>
 
   <section class="ringkas" id="ringkas"></section>
 
@@ -40,9 +48,11 @@
   </section>
 </main>
 
+</div>
+
 <dialog id="dialog"></dialog>
 
-<script src="data/lokasi.js"></script>
+<script src="api.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

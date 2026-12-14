@@ -60,3 +60,10 @@ label input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
   .bagian { grid-template-columns: 1fr 1fr; }
 }
 .btn { text-decoration: none; display: inline-block; }
+[hidden] { display: none !important; }
+#layarMasuk { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+#formMasuk { width: min(360px, 100%); }
+#formMasuk h1 { margin-bottom: 14px; }
+#formMasuk label { margin-bottom: 12px; }
+#formMasuk .btn { width: 100%; padding: 12px; font-size: 15px; }
+.kaki a.btn { text-align: center; }

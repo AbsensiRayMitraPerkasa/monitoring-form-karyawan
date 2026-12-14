@@ -1,20 +1,10 @@
 // Mode contoh: tidak ada data karyawan yang dikirim atau disimpan.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-function daftarLokasi() {
-  try {
-    const tersimpan = JSON.parse(localStorage.getItem("monitoring-lokasi-v1"));
-    if (tersimpan) return tersimpan;
-  } catch {}
-  return window.DATA_LOKASI || [];
-}
-const diminta = new URLSearchParams(location.search).get("lokasi");
-const lokasi = daftarLokasi().find(l => slug(l.nama) === diminta && l.aktif !== false);
-
+const kode = new URLSearchParams(location.search).get("k");
+let lokasi = null;
 const form = $("#isian");
-const divisi = window.DATA_DIVISI?.[diminta]; // hanya lokasi yang punya daftar divisi
+let divisi = null; // hanya lokasi yang punya daftar divisi
 const bagianHal = $$("section", form);
 let hal = 0;
 const foto = {}; // nama isian -> Blob hasil pengecilan
@@ -135,7 +125,14 @@ form.addEventListener("change", e => {
   if (!perlu) pilih.value = "";
 });
 
-if (lokasi) {
+async function mulai() {
+  try {
+    lokasi = kode ? await rpc("mf_form", { p_kode: kode }) : null;
+  } catch (e) {
+    $("#takAda").textContent = e.message;
+  }
+  if (!lokasi) { $("#takAda").hidden = false; return; }
+  divisi = lokasi.divisi;
   if (divisi) {
     const pilih = form.elements.divisi;
     pilih.add(new Option("Pilih divisi…", ""));
@@ -145,6 +142,5 @@ if (lokasi) {
   $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
   form.hidden = false;
   tampil();
-} else {
-  $("#takAda").hidden = false;
 }
+mulai();

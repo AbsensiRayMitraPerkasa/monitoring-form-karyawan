@@ -1,5 +1,5 @@
-# Memasang web/ ke GitHub Pages sebagai demo, dengan data contoh (bukan data klien).
-name: Pasang demo
+# Memasang web/ ke GitHub Pages. Data tidak ikut; dibaca dari Supabase setelah login.
+name: Pasang web
 on:
   push:
     branches: [main]
@@ -19,7 +19,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: mkdir -p web/data && cp web/contoh/*.js web/data/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -1,17 +1,10 @@
-// Mode contoh: data awal dari data/lokasi.js, perubahan disimpan di localStorage.
-const KUNCI = "monitoring-lokasi-v1";
+// Super admin: semua data dibaca dan diubah lewat fungsi di Supabase (khusus akun admin).
 const KATEGORI = ["KEAMANAN", "KEBERSIHAN", "PENGEMUDI", "ADMINISTRASI", "PRODUKSI",
   "PRAMUBAKTI", "SALES DAN MD", "GABUNGAN", "LAINNYA"];
 const $ = (s, el = document) => el.querySelector(s);
 const dialog = $("#dialog");
 
-const awal = () => structuredClone(window.DATA_LOKASI || []).map(l => ({ ...l, aktif: true }));
-function muat() {
-  try { return JSON.parse(localStorage.getItem(KUNCI)) || awal(); }
-  catch { return awal(); }
-}
-let lokasi = muat();
-const simpan = () => localStorage.setItem(KUNCI, JSON.stringify(lokasi));
+let lokasi = [];
 
 const aman = t => String(t).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -86,10 +79,74 @@ function formLokasi(l) {
     </form>`);
 }
 
-dialog.addEventListener("submit", e => {
+function pesan(teks) {
+  $("#pesan").textContent = teks;
+  $("#pesan").hidden = !teks;
+}
+
+function layar(sudahMasuk) {
+  $("#layarMasuk").hidden = sudahMasuk;
+  $("#aplikasi").hidden = !sudahMasuk;
+}
+
+async function muat() {
+  try {
+    lokasi = await rpc("mf_daftar_lokasi");
+    pesan("");
+    layar(true);
+    gambar();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) {
+      await keluar();
+      dialog.close();
+      lokasi = [];
+      layar(false);
+      $("#galatMasuk").textContent = sesiPernahAda ? e.message : "";
+    } else {
+      layar(true);
+      pesan(e.message);
+    }
+  }
+}
+
+// Menjalankan perubahan di database lalu memuat ulang daftar.
+async function ubah(nama, isi) {
+  try {
+    await rpc(nama, isi);
+  } catch (e) {
+    const tempat = dialog.open && $(".galat", dialog);
+    if (tempat) tempat.textContent = e.message;
+    else pesan(e.message);
+    return;
+  }
+  dialog.close();
+  await muat();
+}
+
+let sesiPernahAda = Boolean(sesi());
+
+$("#formMasuk").addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target;
-  const id = Number(form.dataset.id) || Math.max(0, ...lokasi.map(l => l.id)) + 1;
+  const tombol = $("button", form);
+  tombol.disabled = true;
+  $("#galatMasuk").textContent = "";
+  try {
+    await masuk(form.elements.email.value.trim(), form.elements.sandi.value);
+    sesiPernahAda = true;
+    form.reset();
+    await muat();
+  } catch (err) {
+    $("#galatMasuk").textContent = err.kode === "invalid_credentials"
+      ? "Email atau kata sandi salah." : err.message;
+  }
+  tombol.disabled = false;
+});
+
+dialog.addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.target;
+  const id = Number(form.dataset.id) || null;
   const nama = form.elements.nama.value.trim().replace(/\s+/g, " ");
   const bagian = [...form.querySelectorAll(".bagian")].map(el => {
     const [kategori, teks, jumlah] = el.querySelectorAll("select, input");
@@ -97,19 +154,14 @@ dialog.addEventListener("submit", e => {
   });
   const galat = t => { $(".galat", form).textContent = t; };
   if (!nama) return galat("Nama lokasi belum diisi.");
-  if (lokasi.some(l => l.id !== id && l.nama.toLowerCase() === nama.toLowerCase()))
-    return galat("Nama lokasi itu sudah ada.");
   if (!bagian.length) return galat("Minimal satu bagian kerja.");
   if (bagian.some(b => !b.bagian)) return galat("Nama bagian belum diisi.");
   if (new Set(bagian.map(b => b.bagian.toLowerCase())).size !== bagian.length)
     return galat("Ada nama bagian yang kembar.");
-
-  const lama = lokasi.find(l => l.id === id);
-  if (lama) Object.assign(lama, { nama, bagian });
-  else lokasi.push({ id, nama, bagian, aktif: true });
-  simpan();
-  dialog.close();
-  gambar();
+  const simpan = $(".btn.utama", form);
+  simpan.disabled = true;
+  await ubah("mf_simpan_lokasi", { p_id: id, p_nama: nama, p_bagian: bagian });
+  simpan.disabled = false;
 });
 
 document.addEventListener("click", e => {
@@ -124,40 +176,39 @@ document.addEventListener("click", e => {
   else if (aksi === "tutup") dialog.close();
   else if (aksi === "tambah-bagian") $("#bagian", dialog).insertAdjacentHTML("beforeend", barisBagian());
   else if (aksi === "buang-bagian") tombol.closest(".bagian").remove();
-  else if (aksi === "status") { l.aktif = !l.aktif; simpan(); gambar(); }
+  else if (aksi === "status") ubah("mf_status_lokasi", { p_id: l.id, p_aktif: !l.aktif });
   else if (aksi === "hapus") buka(`
     <div data-id="${l.id}">
       <h3>Hapus lokasi?</h3>
+      <p class="galat" role="alert"></p>
       <p><b>${aman(l.nama)}</b> beserta ${l.bagian.length} bagian (${angka(anggota(l))} anggota) akan dihapus.</p>
       <div class="kaki">
         <button class="btn" data-aksi="tutup">Batal</button>
         <button class="btn merah isi" data-aksi="hapus-ya">Ya, hapus</button>
       </div>
     </div>`);
-  else if (aksi === "hapus-ya") {
-    lokasi = lokasi.filter(x => x.id !== id);
-    simpan(); dialog.close(); gambar();
-  }
+  else if (aksi === "hapus-ya") ubah("mf_hapus_lokasi", { p_id: id });
   else if (aksi === "isian") buka(`
     <h3>${aman(l.nama)}</h3>
     <ul>${l.bagian.map(b => `<li>${aman(b.bagian)}: 0 dari ${angka(b.jumlah)} terisi</li>`).join("")}</ul>
     <div class="kaki">${tutup}</div>`);
-  else if (aksi === "link") buka(`
-    <h3>Link Form</h3>
-    <p>Form untuk <b>${aman(l.nama)}</b> (contoh di laptop ini, belum bisa dibagikan ke karyawan):</p>
-    <p class="slug">form.html?lokasi=${aman(slug(l.nama))}</p>
-    <div class="kaki">${tutup}
-      ${l.aktif ? `<a class="btn utama" target="_blank" href="form.html?lokasi=${slug(l.nama)}">Buka Form</a>` : ""}</div>`);
-  else if (aksi === "keluar") buka(`
-    <h3>Keluar</h3><p>Login belum dibuat pada tahap tampilan ini.</p>
-    <div class="kaki">${tutup}</div>`);
-  else if (aksi === "reset") {
-    localStorage.removeItem(KUNCI);
-    lokasi = awal(); gambar();
+  else if (aksi === "link") {
+    const alamat = new URL("form.html?k=" + l.kode, location.href).href;
+    buka(`
+      <h3>Link Form</h3>
+      <p>Form untuk <b>${aman(l.nama)}</b>. Isian belum disimpan, jadi jangan dibagikan dulu.</p>
+      <p class="slug">${aman(alamat)}</p>
+      <div class="kaki">${tutup}
+        ${l.aktif ? `<button class="btn" data-aksi="salin" data-alamat="${aman(alamat)}">Salin</button>
+        <a class="btn utama" target="_blank" href="${aman(alamat)}">Buka Form</a>` : ""}</div>`);
   }
+  else if (aksi === "salin") navigator.clipboard.writeText(tombol.dataset.alamat).then(() => { tombol.textContent = "Tersalin"; });
+  else if (aksi === "keluar") keluar().then(() => {
+    sesiPernahAda = false; lokasi = []; $("#daftar").innerHTML = ""; $("#galatMasuk").textContent = ""; layar(false);
+  });
 });
 
 $("#kategori").innerHTML = '<option value="">Semua kategori</option>' +
   KATEGORI.map(k => `<option>${k}</option>`).join("");
 ["#cari", "#kategori", "#keadaan"].forEach(s => $(s).addEventListener("input", gambar));
-gambar();
+if (sesi()) muat(); else layar(false);
