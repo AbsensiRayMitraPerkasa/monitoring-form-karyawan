@@ -55,6 +55,8 @@
       </div>
       <label>Nama lengkap (sesuai KTP) <input name="nama" autocomplete="name" required
         data-pola="^[A-Za-z][A-Za-z .,'\-]{2,}$" data-pesan="Hanya huruf, minimal 3 karakter."></label>
+      <label>Tempat lahir <input name="tempat_lahir" required maxlength="80"></label>
+      <label>Tanggal lahir <input name="tgl_lahir" type="date" required min="1930-01-01" max="2015-12-31"></label>
       <fieldset class="pilih" data-nama="kelamin" data-pilihan="Laki-laki,Perempuan"><legend>Jenis kelamin</legend></fieldset>
       <fieldset class="pilih" data-nama="nikah" data-pilihan="Belum menikah,Menikah,Cerai hidup,Cerai mati"><legend>Status pernikahan</legend></fieldset>
       <fieldset class="pilih" data-nama="agama" data-pilihan="Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"><legend>Agama</legend></fieldset>

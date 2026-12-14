@@ -68,7 +68,7 @@ function periksa(section) {
 
 function ringkas() {
   const nilai = n => form.elements[n].value;
-  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []),["Nama lengkap", nilai("nama")],
+  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []),["Nama lengkap", nilai("nama")], ["Tempat, tanggal lahir", nilai("tempat_lahir") + ", " + nilai("tgl_lahir").split("-").reverse().join("-")],
     ["Jenis kelamin", nilai("kelamin")], ["Status pernikahan", nilai("nikah")], ["Agama", nilai("agama")],
     ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
     ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ...(nilai("punyarek") === "Punya rekening"
