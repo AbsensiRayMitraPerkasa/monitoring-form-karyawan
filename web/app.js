@@ -5,6 +5,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const dialog = $("#dialog");
 
 let lokasi = [];
+let daftarPic = [];
+const TANPA_PIC = "-"; // nilai saringan untuk lokasi tanpa PIC
+const cocokPic = (l, pic) => !pic || (l.pic || TANPA_PIC) === pic;
 
 const aman = t => String(t).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,7 +19,13 @@ function gambar() {
   const q = $("#cari").value.trim().toLowerCase();
   const kat = $("#kategori").value;
   const st = $("#keadaan").value;
+  const pic = $("#saringPic").value;
+  const jumlahPic = n => lokasi.filter(l => cocokPic(l, n)).length;
+  $("#saringPic").innerHTML = '<option value="">Semua PIC</option>' +
+    [...daftarPic.map(n => [n, n]), [TANPA_PIC, "Belum ada PIC"]].map(([v, t]) =>
+      `<option value="${aman(v)}" ${v === pic ? "selected" : ""}>${aman(t)} (${jumlahPic(v)})</option>`).join("");
   const tampil = lokasi
+    .filter(l => cocokPic(l, pic))
     .filter(l => l.nama.toLowerCase().includes(q))
     .filter(l => !kat || l.bagian.some(b => b.kategori === kat))
     .filter(l => !st || (st === "aktif") === l.aktif)
@@ -38,6 +47,7 @@ function gambar() {
         <span class="nama">${aman(l.nama)}</span>
         <span class="lencana ${l.aktif ? "" : "abu"}">${l.aktif ? "AKTIF" : "NONAKTIF"}</span>
         <span class="slug">${aman(slug(l.nama))}</span>
+        <span class="rinci">PIC: ${l.pic ? `<b>${aman(l.pic)}</b>` : "belum ada"}</span>
         <span class="rinci">${l.bagian.length} bagian · ${angka(anggota(l))} anggota · terisi ${angka(l.terisi)} dari ${angka(anggota(l))}</span>
       </div>
       <div class="tombol">
@@ -81,6 +91,60 @@ function formLokasi(l) {
     </form>`);
 }
 
+function formPic() {
+  buka(`
+    <form id="formPic">
+      <h3>Atur PIC Lokasi</h3>
+      <label>PIC
+        <select name="pic" required>
+          <option value="" disabled selected>Pilih PIC…</option>
+          ${daftarPic.map(n => `<option value="${aman(n)}">${aman(n)}</option>`).join("")}
+          <option value="${TANPA_PIC}">(Kosongkan PIC)</option>
+        </select>
+      </label>
+      <label>Cari lokasi <input id="cariPic" type="search" placeholder="Nama lokasi…"></label>
+      <label class="centang"><input type="checkbox" id="belumPic"> Hanya yang belum ada PIC</label>
+      <label class="centang"><input type="checkbox" id="semuaPic"> Pilih semua yang tampil</label>
+      <ul class="daftar-pilih">${[...lokasi].sort((a, b) => a.nama.localeCompare(b.nama, "id")).map(l => `
+        <li data-nama="${aman(l.nama.toLowerCase())}" data-pic="${aman(l.pic || "")}">
+          <label class="centang"><input type="checkbox" name="lokasi" value="${l.id}">
+            <span>${aman(l.nama)}<small>${l.pic ? aman(l.pic) : "belum ada PIC"}</small></span></label>
+        </li>`).join("")}</ul>
+      <p class="hasil" id="jumlahPilih">0 lokasi dipilih</p>
+      <p class="galat" role="alert"></p>
+      <div class="kaki">
+        <button type="button" class="btn" data-aksi="tutup">Batal</button>
+        <button class="btn utama">Simpan</button>
+      </div>
+    </form>`);
+}
+
+async function simpanPic(form) {
+  const pic = form.elements.pic.value;
+  const ids = [...form.querySelectorAll('[name="lokasi"]:checked')].map(c => Number(c.value));
+  if (!ids.length) return void ($(".galat", form).textContent = "Belum ada lokasi yang dicentang.");
+  const simpan = $(".btn.utama", form);
+  simpan.disabled = true;
+  await ubah("mf_atur_pic", { p_pic: pic === TANPA_PIC ? "" : pic, p_ids: ids });
+  simpan.disabled = false;
+}
+
+dialog.addEventListener("input", e => {
+  const form = e.target.closest("#formPic");
+  if (!form) return;
+  const baris = [...form.querySelectorAll(".daftar-pilih li")];
+  if (e.target.id === "cariPic" || e.target.id === "belumPic") {
+    const q = $("#cariPic", form).value.trim().toLowerCase();
+    const belum = $("#belumPic", form).checked;
+    baris.forEach(li => { li.hidden = !li.dataset.nama.includes(q) || (belum && li.dataset.pic !== ""); });
+    $("#semuaPic", form).checked = false;
+  } else if (e.target.id === "semuaPic") {
+    baris.filter(li => !li.hidden).forEach(li => { $("input", li).checked = e.target.checked; });
+  }
+  $("#jumlahPilih", form).textContent =
+    `${form.querySelectorAll('[name="lokasi"]:checked').length} lokasi dipilih`;
+});
+
 function pesan(teks) {
   $("#pesan").textContent = teks;
   $("#pesan").hidden = !teks;
@@ -93,7 +157,7 @@ function layar(sudahMasuk) {
 
 async function muat() {
   try {
-    lokasi = await rpc("mf_daftar_lokasi");
+    [lokasi, daftarPic] = await Promise.all([rpc("mf_daftar_lokasi"), rpc("mf_daftar_pic")]);
     pesan("");
     layar(true);
     gambar();
@@ -148,6 +212,7 @@ $("#formMasuk").addEventListener("submit", async e => {
 dialog.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target;
+  if (form.id === "formPic") return simpanPic(form);
   const id = Number(form.dataset.id) || null;
   const nama = form.elements.nama.value.trim().replace(/\s+/g, " ");
   const bagian = [...form.querySelectorAll(".bagian")].map(el => {
@@ -174,6 +239,7 @@ document.addEventListener("click", e => {
   const l = lokasi.find(x => x.id === id);
 
   if (aksi === "tambah") formLokasi();
+  else if (aksi === "pic") formPic();
   else if (aksi === "edit") formLokasi(l);
   else if (aksi === "tutup") dialog.close();
   else if (aksi === "tambah-bagian") $("#bagian", dialog).insertAdjacentHTML("beforeend", barisBagian());
@@ -209,5 +275,5 @@ document.addEventListener("click", e => {
 
 $("#kategori").innerHTML = '<option value="">Semua kategori</option>' +
   KATEGORI.map(k => `<option>${k}</option>`).join("");
-["#cari", "#kategori", "#keadaan"].forEach(s => $(s).addEventListener("input", gambar));
+["#cari", "#kategori", "#saringPic", "#keadaan"].forEach(s => $(s).addEventListener("input", gambar));
 if (sesi()) muat(); else layar(false);

@@ -33,11 +33,15 @@
   <section class="kartu">
     <div class="judul">
       <h2>Daftar Lokasi</h2>
-      <button class="btn utama" data-aksi="tambah">+ Tambah Lokasi Baru</button>
+      <div class="tombol">
+        <button class="btn" data-aksi="pic">Atur PIC</button>
+        <button class="btn utama" data-aksi="tambah">+ Tambah Lokasi Baru</button>
+      </div>
     </div>
     <div class="saring">
       <input id="cari" type="search" placeholder="Cari nama lokasi…" aria-label="Cari nama lokasi">
       <select id="kategori" aria-label="Saring kategori"></select>
+      <select id="saringPic" aria-label="Saring PIC"></select>
       <select id="keadaan" aria-label="Saring status">
         <option value="">Semua status</option>
         <option value="aktif">Aktif</option>

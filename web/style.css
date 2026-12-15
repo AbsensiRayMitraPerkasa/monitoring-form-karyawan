@@ -64,6 +64,10 @@ textarea { font: inherit; }
 dialog label select, dialog label input[type="file"] { display: block; width: 100%; margin: 4px 0 10px; }
 .atur label { margin-bottom: 10px; }
 .atur input, .atur textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+.daftar-pilih { max-height: 34vh; overflow-y: auto; border: 1px solid var(--garis); border-radius: 9px; padding: 8px; }
+.daftar-pilih .centang { margin: 0 0 6px; font-weight: 400; }
+.centang input[type="checkbox"] { display: inline-block; width: 18px; margin: 0; }
+.daftar-pilih small { display: block; color: var(--redup); }
 summary { cursor: pointer; font-weight: 700; margin: 6px 0 12px; }
 .galat { color: var(--merah); font-size: 13px; min-height: 1.4em; margin: 8px 0 0; }
 
