@@ -99,3 +99,16 @@ dialog { width: min(640px, calc(100vw - 24px)); overflow-y: auto; }
 .menu a:hover { background: rgba(255, 255, 255, .14); }
 .menu a[aria-current="page"] { background: rgba(255, 255, 255, .22); border-color: rgba(255, 255, 255, .4); }
 @media (max-width: 640px) { .menu { margin: 0; order: 3; width: 100%; } .atas { flex-wrap: wrap; } }
+
+/* Unggah file PKWT dan hasil pemeriksaan */
+.unggah { display: grid; gap: 4px; padding: 14px 16px; margin: 4px 0 10px; border: 2px dashed var(--kaca-tepi, #94a3b8); border-radius: 14px; }
+.unggah.atas { background: rgba(159, 194, 255, .2); border-color: #9fc2ff; }
+.unggah small { opacity: .75; }
+.periksa { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--kaca-tepi, #cbd5e1); border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.periksa ul { list-style: none; margin: 8px 0; padding: 0; }
+.periksa li { padding: 4px 0; font-size: 14px; }
+.periksa li .tanda { display: inline-block; min-width: 170px; font-weight: 600; }
+.periksa li.sama .tanda { color: #3ddc97; } .periksa li.beda .tanda { color: #ffc857; } .periksa li.tidak .tanda { opacity: .6; }
+.periksa details { margin: 4px 0 4px 176px; font-size: 13px; } .periksa details ol { margin: 4px 0; padding-left: 18px; }
+.periksa .khas { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; font-size: 13px; }
+.periksa .khas span i { font-style: normal; font-weight: 600; }

@@ -255,6 +255,12 @@ async function formAturan(bagian) {
         ${lain.length ? `<label>Salin dari lokasi lain <select id="salinDari"><option value="">—</option>${lain.map(t =>
           `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
       </div>
+      <div class="unggah" id="zonaFile">
+        <b>Tambahkan templat dari file PKWT (.docx)</b>
+        <span>Seret file ke sini atau <label class="btn kecil">pilih file<input type="file" id="berkasPkwt" accept=".docx" hidden></label></span>
+        <small>File dibaca di browser Anda dan tidak diunggah. Tiap pasal dibandingkan dengan templat bagian kerja ini; yang sama dibiarkan seperti templat, yang berbeda ditandai untuk diperiksa.</small>
+      </div>
+      <div id="hasilPeriksa"></div>
       <p class="sub">Awali baris dengan "- " untuk butir bernomor, dua spasi lalu "- " untuk butir huruf, dan "| a | b |" untuk tabel (baris pertama jadi judul kolom).
         Cetak tebal: apit dengan **dua bintang**, atau sorot teks lalu klik <b>B</b>. {KLIEN}, {JABATAN}, {GAJI}, {MULAI}, {SELESAI} terisi otomatis.
         Isi templat atau salinan hanya mengisi form; baru tersimpan setelah Simpan.</p>
@@ -306,6 +312,58 @@ async function muatTemplat(bagian) {
       if (!["klien", "kode", "tempat_ttd", "gaji"].includes(kunci)) form.elements[kunci].value = isi[kunci] ?? "";
     }
   } catch (e) { $(".galat", form).textContent = e.message; }
+}
+
+// Memeriksa file PKWT yang diseret: isi form dari file, tandai pasal yang sama dan yang berbeda dari templat.
+const LABEL_PASAL = { umum: "Pasal 1 — Ketentuan umum", penugasan: "Pasal 2 — Penugasan", ruang_lingkup: "Pasal 3 — Ruang lingkup",
+  jangka: "Pasal 4 — Jangka waktu", tata_tertib: "Pasal 5 — Tata tertib", sanksi: "Pasal 6 — Sanksi", phk: "Pasal 7 — PHK",
+  upah: "Pasal 8 — Pengupahan", jam_kerja: "Pasal 9 — Waktu kerja", seragam: "Pasal 10 — Pakaian dinas", penutup: "Pasal 11 — Penutup" };
+async function periksaBerkas(berkas) {
+  const form = $("#formAturan"), keluar = $("#hasilPeriksa"), galat = $(".galat", form);
+  galat.textContent = "";
+  if (!berkas || !/\.docx$/i.test(berkas.name)) { galat.textContent = "Pilih file Word berekstensi .docx."; return; }
+  keluar.innerHTML = '<p class="sub">Membaca file…</p>';
+  try {
+    const bagian = form.dataset.bagian;
+    const [fileIsi, templat] = await Promise.all([bacaPkwt(berkas), rpc("mf_pkwt_ambil", { p_lokasi_id: 0, p_bagian: bagian })]);
+    if (!Object.keys(fileIsi.pasal).length) throw new Error("Pasal tidak ditemukan di file. Pastikan judulnya berbentuk \"PASAL 1\" dan seterusnya.");
+    const klien = fileIsi.klien || form.elements.klien.value, jabatan = fileIsi.jabatan;
+    const ganti = t => { let x = t; for (const [nilai, kode] of [[klien, "{KLIEN}"], [jabatan, "{JABATAN}"]]) if (nilai && nilai.length > 2) x = x.split(nilai).join(kode); return x; };
+    const hitungGaji = /gaji pokok/i;
+    const nilai = {}, hasil = []; let gaji = "";
+    for (const kunci of URUTAN) {
+      let baris = fileIsi.pasal[kunci];
+      if (!baris) { hasil.push([kunci, "tidak", null]); continue; }
+      baris = baris.map(ganti);
+      let bandingTemplat = kunci === "jangka" ? templat.evaluasi : kunci === "upah" ? [templat.tunjangan, templat.thr].join("\n") : templat[kunci];
+      if (kunci === "jangka") baris = baris.filter((b, i) => !(i === 0 && /berlaku terhitung/i.test(b)));
+      if (kunci === "upah") {
+        const g = baris.find(b => hitungGaji.test(b)), rp = g && /Rp\.?\s*[\d.]+(?:,-)?[^;.]*?(?:per bulan|\/\s*bulan)?/i.exec(g.replace(/\*\*/g, ""));
+        if (rp) gaji = rp[0].trim();
+        baris = baris.filter(b => !hitungGaji.test(b));
+      }
+      const banding = bandingkan(baris, bandingTemplat || "");
+      const teks = banding.sama ? (bandingTemplat || "") : baris.join("\n");
+      if (kunci === "jangka") nilai.evaluasi = teks;
+      else if (kunci === "upah") { nilai.tunjangan = ""; nilai.thr = teks; }
+      else nilai[kunci] = teks;
+      hasil.push([kunci, banding.sama ? "sama" : "beda", banding]);
+    }
+    if (nilai.thr !== undefined && !fileIsi.pasal.upah) delete nilai.thr;
+    for (const [k, v] of Object.entries(nilai)) if (form.elements[k]) form.elements[k].value = v;
+    if (gaji && form.elements.gaji) form.elements.gaji.value = gaji;
+    const jmlSama = hasil.filter(h => h[1] === "sama").length, jmlBeda = hasil.filter(h => h[1] === "beda").length;
+    const khas = [klien && ["Nama klien", klien], jabatan && ["Jabatan", jabatan], gaji && ["Gaji pokok", gaji]].filter(Boolean);
+    const rpLain = Object.entries(fileIsi.pasal).filter(([k]) => k !== "upah").flatMap(([k, b]) => b.filter(x => /Rp\.?\s*\d/.test(x)).map(x => [LABEL_PASAL[k], x.replace(/\*\*/g, "").replace(/^[\s-]+/, "")]));
+    keluar.innerHTML = `<div class="periksa">
+      <b>Hasil pemeriksaan “${aman(berkas.name)}”</b>
+      <p class="sub">${jmlSama} pasal sama dengan templat · ${jmlBeda} pasal berbeda (sudah diisi dari file, mohon diperiksa)${hasil.some(h => h[1] === "tidak") ? " · " + hasil.filter(h => h[1] === "tidak").length + " pasal tidak ada di file (dibiarkan)" : ""}.</p>
+      ${khas.length ? `<div class="khas"><b>Data khas dokumen ini — pastikan sesuai:</b>${khas.map(([a, b]) => `<span>${aman(a)}: <i>${aman(b)}</i></span>`).join("")}</div>` : ""}
+      ${rpLain.length ? `<div class="khas"><b>Nominal di pasal lain — periksa:</b>${rpLain.map(([a, b]) => `<span>${aman(a)}: <i>${aman(b)}</i></span>`).join("")}</div>` : ""}
+      <ul>${hasil.map(([k, st, b]) => `<li class="${st}"><span class="tanda">${st === "sama" ? "✓ Sama dengan templat" : st === "beda" ? "⚠ Berbeda" : "– Tidak ada di file"}</span> ${aman(LABEL_PASAL[k])}
+        ${st === "beda" ? `<details><summary>${b.baru.length} baris baru atau berubah${b.hilang ? `, ${b.hilang} baris templat tidak ada di file` : ""}</summary><ol>${b.baru.slice(0, 12).map(x => `<li>${aman(x.replace(/\*\*/g, ""))}</li>`).join("")}${b.baru.length > 12 ? `<li>… ${b.baru.length - 12} baris lain</li>` : ""}</ol></details>` : ""}</li>`).join("")}</ul>
+      <p class="sub">Form di bawah sudah terisi. Periksa pasal bertanda ⚠, lalu klik Simpan.</p></div>`;
+  } catch (e) { keluar.innerHTML = ""; galat.textContent = e.message; }
 }
 
 async function simpanAturan(form) {
@@ -395,8 +453,15 @@ async function buatPkwt(form) {
   tombol.disabled = false;
 }
 
+document.addEventListener("dragover", e => { if (e.target.closest?.("#zonaFile")) { e.preventDefault(); e.target.closest("#zonaFile").classList.add("atas"); } });
+document.addEventListener("dragleave", e => e.target.closest?.("#zonaFile")?.classList.remove("atas"));
+document.addEventListener("drop", e => {
+  const z = e.target.closest?.("#zonaFile"); if (!z) return;
+  e.preventDefault(); z.classList.remove("atas"); periksaBerkas(e.dataTransfer.files[0]);
+});
 document.addEventListener("change", e => {
-  if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
+  if (e.target.id === "berkasPkwt") { periksaBerkas(e.target.files[0]); e.target.value = ""; }
+  else if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
   else if (e.target.id === "templat") { if (e.target.value) muatTemplat(e.target.value); }
   else if (e.target.id === "semua") {
     $("#daftar").querySelectorAll("[data-id]").forEach(li => {
