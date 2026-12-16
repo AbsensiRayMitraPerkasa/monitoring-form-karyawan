@@ -296,22 +296,27 @@ async function formSederhana(kunci) {
       <h3>PKWT — ${aman(namaKunci(kunci))}</h3>
       ${lain.length ? `<label>Salin isian dari <select id="salinSederhana"><option value="">—</option>${lain.map(t =>
         `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(namaKunci(t.bagian))}</option>`).join("")}</select></label>` : ""}
-      <div class="kolom">
+      <fieldset class="berkas"><legend>Upah & masa kontrak</legend><div class="kolom">
         ${teks("gaji", "Gaji pokok", 'required placeholder="mis. 2400351 atau UMK Kota Semarang"')}
         ${teks("tunjangan_jabatan", "Tunjangan jabatan (kosong = tidak ada)", 'placeholder="mis. 100000"')}
         ${teks("mulai", "Mulai kontrak", 'type="date" required')}
         ${teks("selesai", "Selesai kontrak", 'type="date" required')}
+      </div></fieldset>
+      <fieldset class="berkas"><legend>Hak karyawan</legend><div class="kolom">
         ${PILIHAN_YA.map(([k, label]) => pilih(k, label, [["ya", "Ya, dapat"], ["tidak", "Tidak"]])).join("")}
+      </div></fieldset>
+      <fieldset class="berkas"><legend>Waktu kerja</legend><div class="kolom">
         ${pilih("hari_kerja", "Hari kerja", [...[1, 2, 3, 4, 5, 6, 7].map(n => [String(n), `${n} hari seminggu`]), ["", "Sesuai templat"]])}
         ${pilih("evaluasi_bulan", "Evaluasi kinerja", [1, 2, 3, 6, 12].map(n => [String(n), `Setiap ${n} bulan`]))}
       </div>
-      <label>Jam / shift kerja (satu baris satu shift) <textarea name="jam_shift" rows="3">${aman(v.jam_shift)}</textarea></label>
-      <div class="kolom">
+      <label class="shift">Jam / shift kerja <small>satu baris untuk satu shift</small>
+        <textarea name="jam_shift" rows="5" placeholder="Shift Pagi: 07.00 - 15.00">${aman(v.jam_shift)}</textarea></label></fieldset>
+      <fieldset class="berkas"><legend>Klien & tanda tangan</legend><div class="kolom">
         ${teks("klien", "Nama klien", "required")}
         ${teks("alamat_klien", "Alamat klien")}
         ${teks("tempat_ttd", "Tempat tanda tangan", "required")}
         ${teks("kode", "Kode nomor surat (kosong = otomatis)", `placeholder="${kodeLokasi(data.nama)}"`)}
-      </div>
+      </div></fieldset>
       <p class="sub">Tanggal surat otomatis mengikuti hari PKWT dibuat.</p>
       <p class="galat" role="alert"></p>
       <div class="kaki">
