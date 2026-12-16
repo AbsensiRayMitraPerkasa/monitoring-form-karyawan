@@ -110,16 +110,41 @@ function tampil() {
   window.scrollTo(0, 0);
 }
 
+// NIK yang sudah terdaftar ditolak di langkah pertama.
+async function nikTerpakai() {
+  $("#lanjut").disabled = true;
+  try {
+    if (!await rpc("mf_nik_terpakai", { p_nik: form.elements.nik.value })) return "";
+    form.elements.nik.setAttribute("aria-invalid", "true");
+    return "NIK ini sudah terdaftar. Hubungi admin untuk informasi lebih lanjut.";
+  } catch (e) {
+    return e.message;
+  } finally {
+    $("#lanjut").disabled = false;
+  }
+}
+
+let memeriksa = false;
 form.addEventListener("submit", async e => {
   e.preventDefault();
+  if (memeriksa) return;
   if (sedangProses) { $("#galat").textContent = "Foto masih diproses, tunggu sebentar."; return; }
   const pesan = periksa(bagianHal[hal]);
   if (pesan) { $("#galat").textContent = pesan; return; }
-  if (hal < bagianHal.length - 1) { hal++; tampil(); return; }
+  if (hal < bagianHal.length - 1) {
+    if (bagianHal[hal].contains(form.elements.nik)) {
+      memeriksa = true;
+      const ganda = await nikTerpakai();
+      memeriksa = false;
+      if (ganda) { $("#galat").textContent = ganda; return; }
+    }
+    hal++; tampil(); return;
+  }
   const data = Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === "string"));
   $("#lanjut").disabled = true;
+  let folder;
   try {
-    await rpc("mf_kirim_isian", { p_kode: kode, p_data: data });
+    folder = await rpc("mf_kirim_isian", { p_kode: kode, p_data: data });
   } catch (err) {
     $("#galat").textContent = err.message;
     $("#lanjut").disabled = false;
@@ -127,7 +152,7 @@ form.addEventListener("submit", async e => {
   }
   // Data sudah tersimpan; berkas menyusul. Yang gagal dilaporkan ke karyawan agar menghubungi admin.
   $("#lanjut").textContent = "Mengunggah berkas…";
-  const gagal = await unggahSemua();
+  const gagal = await unggahSemua(folder);
   $("#gagalBerkas").hidden = !gagal.length;
   $("#gagalBerkas b").textContent = gagal.join(", ");
   form.hidden = true;
@@ -137,13 +162,12 @@ form.addEventListener("submit", async e => {
 });
 $("#kembali").addEventListener("click", () => { hal--; tampil(); });
 
-const idAkun = () => JSON.parse(atob(sesi().token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
-async function unggahSemua() {
+async function unggahSemua(folder) {
   const gagal = [];
   for (const [jenis, blob] of Object.entries(foto)) {
     let ok = false;
     for (let coba = 0; coba < 3 && !ok; coba++) {
-      try { await unggahBerkas(idAkun(), jenis, blob); ok = true; } catch (e) { if (e.status === 400 || e.status === 403) break; }
+      try { await unggahBerkas(folder, jenis, blob); ok = true; } catch (e) { if (e.status === 400 || e.status === 403) break; }
     }
     if (!ok) gagal.push(NAMA_BERKAS[jenis]);
   }
@@ -204,18 +228,14 @@ const emailSesi = () => {
 $("#tombolGoogle").addEventListener("click", masukGoogle);
 $$("[data-ganti]").forEach(t => t.addEventListener("click", async () => { await keluar(); masukGoogle(); }));
 
-// Mengembalikan true bila sudah masuk dan emailnya belum pernah mengisi.
+// Mengembalikan true bila sudah masuk. Isian ganda dicek dari NIK, bukan dari akun.
 async function periksaAkun() {
   ambilSesiDariAlamat();
   if (sesi()) {
     try {
-      const sudah = await rpc("mf_sudah_isi");
+      await tokenSegar();
+      if (!sesi()) throw Object.assign(new Error("Sesi habis."), { status: 401 });
       const email = emailSesi();
-      if (sudah) {
-        $("#sudahIsi b").textContent = email;
-        $("#sudahIsi").hidden = false;
-        return false;
-      }
       $("#akunAktif b").textContent = email;
       $("#akunAktif").hidden = false;
       form.elements.email.value = email;

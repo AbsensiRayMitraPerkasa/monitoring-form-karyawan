@@ -1,5 +1,5 @@
 // Berkas karyawan di Supabase Storage (bucket privat "dokumen-karyawan").
-// Jalur: <folder>/<jenis>.<jpg|png|pdf>; folder = id akun karyawan.
+// Jalur: <folder>/<jenis>.<jpg|png|pdf>; folder = <id akun>/<id isian> (kolom isian.folder).
 const BUCKET = "dokumen-karyawan";
 const JENIS_BERKAS = [
   ["ktp", "Foto KTP"], ["fotokk", "Foto Kartu Keluarga"], ["pasfoto", "Pas foto"],

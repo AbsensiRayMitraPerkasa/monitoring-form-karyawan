@@ -109,7 +109,7 @@ function formIsian(i) {
     <form data-id="${i.id}">
       <h3>${aman(i.nama)}</h3>
       <div class="kolom">${KOLOM.map(k => isianKolom(i, k)).join("")}</div>
-      <fieldset class="berkas" id="kotakBerkas" data-folder="${aman(i.akun || "isian-" + i.id)}">
+      <fieldset class="berkas" id="kotakBerkas" data-folder="${aman(i.folder)}">
         <legend>Foto dan dokumen</legend>
         <p class="sub">Langsung tersimpan saat dipilih (tidak perlu klik Simpan). Foto diperkecil otomatis; PDF maksimal 5 MB.</p>
         <div id="daftarBerkas">Memuat…</div>
