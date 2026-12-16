@@ -8,6 +8,8 @@ let data = null;
 const KOLOM = [
   ["bagian", "Bagian kerja", ["KEAMANAN (SECURITY)", "KEBERSIHAN (CLEANING SERVICE)", "PENGEMUDI (DRIVER)",
     "PRAMUBAKTI /ADMINISTRASI / PTSP / FO", "PENGAWAS (LEADER)", "PRODUKSI", "TEKNISI", "SALES", "TENAGA LAPANGAN"]],
+  ["jabatan", "Sub bagian", ["CHIEF", "KOMANDAN REGU", "WAKIL KOMANDAN REGU", "ANGGOTA", "KOORDINATOR"]],
+  ["penempatan", "Penempatan anggota", ["SEKPRI", "SEKWAN", "PKD"]],
   ["divisi", "Divisi produksi", []],
   ["kontrak", "Masa kontrak", ["Harian Lepas", "Bulanan", "Borong / Mingguan"]],
   ["nama", "Nama lengkap"],
@@ -29,7 +31,7 @@ const KOLOM = [
   ["celana", "Ukuran celana", ["30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50"]],
   ["sepatu", "Ukuran sepatu", ["37", "38", "39", "40", "41", "42", "43", "44", "45"]],
 ];
-const BOLEH_KOSONG = ["divisi", "kontrak", "bank", "rekening", "pemilik"];
+const BOLEH_KOSONG = ["jabatan", "penempatan", "divisi", "kontrak", "bank", "rekening", "pemilik"];
 const BAGIAN = KOLOM[0][2];
 let diatur = [];           // lokasi+bagian yang aturan PKWT-nya sudah disimpan
 const dipilih = new Set(); // id karyawan yang dicentang
@@ -57,7 +59,7 @@ function gambar() {
       <input type="checkbox" class="pilihan" aria-label="Pilih ${aman(i.nama)}" ${dipilih.has(i.id) ? "checked" : ""}>
       <div class="info">
         <span class="nama">${aman(i.nama)}</span>${i.uji ? ' <span class="lencana abu">UJI</span>' : ""}
-        <span class="rinci">${aman(i.bagian)}${i.divisi ? " · " + aman(i.divisi) : ""}${i.kontrak ? " · " + aman(i.kontrak) : ""}</span>
+        <span class="rinci">${aman(i.bagian)}${i.jabatan ? " · " + aman(i.jabatan) : ""}${i.penempatan ? " · " + aman(i.penempatan) : ""}${i.divisi ? " · " + aman(i.divisi) : ""}${i.kontrak ? " · " + aman(i.kontrak) : ""}</span>
         <span class="slug">NIK ${aman(i.nik)} · HP ${aman(i.hp)}</span>
         <span class="rinci">Baju ${aman(i.baju)} · Celana ${aman(i.celana)} · Sepatu ${aman(i.sepatu)} · dikirim ${tanggal(i.dibuat)}${i.akun_email ? " oleh " + aman(i.akun_email) : ""}${i.diubah ? " · diubah " + tanggal(i.diubah) : ""}</span>
       </div>
@@ -91,11 +93,21 @@ function isianKolom(i, [kunci, label, pilihan]) {
   return `<label data-kolom="${kunci}">${label} ${masukan}</label>`;
 }
 
-// Divisi dan masa kontrak hanya untuk bagian PRODUKSI.
+// Sub bagian mengikuti bagian kerja; divisi dan masa kontrak hanya untuk PRODUKSI.
 function aturProduksi() {
   const form = $("form", dialog);
   if (!form) return;
-  const produksi = form.elements.bagian.value === "PRODUKSI";
+  const bagian = form.elements.bagian.value, produksi = bagian === "PRODUKSI";
+  const security = bagian === "KEAMANAN (SECURITY)", cs = bagian === "KEBERSIHAN (CLEANING SERVICE)";
+  const jabatan = form.elements.jabatan;
+  jabatan.closest("label").hidden = !security && !cs;
+  for (const o of jabatan.options) {
+    o.hidden = o.disabled = Boolean(o.value) && (security ? o.value === "KOORDINATOR" : !["KOORDINATOR", "ANGGOTA"].includes(o.value));
+  }
+  if (jabatan.selectedOptions[0]?.disabled || (!security && !cs)) jabatan.value = "";
+  const anggota = security && jabatan.value === "ANGGOTA";
+  form.elements.penempatan.closest("label").hidden = !anggota;
+  if (!anggota) form.elements.penempatan.value = "";
   for (const kunci of ["divisi", "kontrak"]) {
     const el = form.elements[kunci];
     if (!el) continue;
@@ -174,7 +186,7 @@ async function ubah(nama, isi) {
   await muat();
 }
 
-dialog.addEventListener("change", e => { if (e.target.name === "bagian") aturProduksi(); });
+dialog.addEventListener("change", e => { if (["bagian", "jabatan"].includes(e.target.name)) aturProduksi(); });
 
 dialog.addEventListener("submit", async e => {
   e.preventDefault();

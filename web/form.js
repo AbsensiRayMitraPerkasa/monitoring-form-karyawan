@@ -9,12 +9,31 @@ const bagianHal = $$("section", form);
 let hal = 0;
 const foto = {}; // nama isian -> Blob hasil pengecilan
 
-$$("fieldset.pilih").forEach(f => {
+$$("fieldset.pilih[data-pilihan]").forEach(f => {
   for (const v of f.dataset.pilihan.split(",")) {
     f.insertAdjacentHTML("beforeend",
       `<label><input type="radio" name="${f.dataset.nama}" value="${v}" required><span>${v}</span></label>`);
   }
 });
+// Sub bagian: security dan cleaning service punya jabatan; anggota security punya penempatan.
+const SECURITY = "KEAMANAN (SECURITY)";
+const JABATAN = {
+  [SECURITY]: ["CHIEF", "KOMANDAN REGU", "WAKIL KOMANDAN REGU", "ANGGOTA"],
+  "KEBERSIHAN (CLEANING SERVICE)": ["KOORDINATOR", "ANGGOTA"],
+};
+function pilihanSub(kotak, nama, daftar) {
+  $$("label", kotak).forEach(l => l.remove());
+  for (const v of daftar) {
+    kotak.insertAdjacentHTML("beforeend", `<label><input type="radio" name="${nama}" value="${v}" required><span>${v}</span></label>`);
+  }
+  kotak.hidden = !daftar.length;
+}
+function aturSub(nama) {
+  const bagian = form.elements.bagian.value;
+  if (nama === "bagian") pilihanSub($("#kotakJabatan"), "jabatan", JABATAN[bagian] || []);
+  const anggota = bagian === SECURITY && $('input[name="jabatan"]:checked', form)?.value === "ANGGOTA";
+  pilihanSub($("#kotakPenempatan"), "penempatan", anggota ? ["SEKPRI", "SEKWAN", "PKD"] : []);
+}
 // Masa kontrak baru wajib setelah bagian PRODUKSI dipilih.
 $$("#kotakKontrak input").forEach(el => { el.required = false; });
 
@@ -68,7 +87,7 @@ function periksa(section) {
 
 // Daftar [judul, isi] untuk tabel periksa dan tampilan "data saya".
 function barisData(namaLokasi, nilai) {
-  return [["Lokasi", namaLokasi], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []), ["Nama lengkap", nilai("nama")], ["Tempat, tanggal lahir", [nilai("tempat_lahir"), nilai("tgl_lahir").split("-").reverse().join("-")].filter(Boolean).join(", ")],
+  return [["Lokasi", namaLokasi], ["Bagian kerja", nilai("bagian")], ...(nilai("jabatan") ? [["Sub bagian", nilai("jabatan")]] : []), ...(nilai("penempatan") ? [["Penempatan", nilai("penempatan")]] : []), ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []), ["Nama lengkap", nilai("nama")], ["Tempat, tanggal lahir", [nilai("tempat_lahir"), nilai("tgl_lahir").split("-").reverse().join("-")].filter(Boolean).join(", ")],
     ["Jenis kelamin", nilai("kelamin")], ["Status pernikahan", nilai("nikah")], ["Agama", nilai("agama")],
     ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
     ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ...(nilai("punyarek") === "Punya rekening"
@@ -86,7 +105,7 @@ function isiTabel(tabel, baris) {
 }
 
 function ringkas() {
-  isiTabel($("#ringkasan"), barisData(lokasi.nama, n => form.elements[n].value));
+  isiTabel($("#ringkasan"), barisData(lokasi.nama, n => form.elements[n]?.value ?? ""));
   $("#pratinjau").textContent = "";
   for (const [kunci, judul] of [["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"], ["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
     if (!foto[kunci]) continue;
@@ -199,7 +218,9 @@ form.addEventListener("change", e => {
     });
     return;
   }
+  if (e.target.name === "jabatan") return aturSub("jabatan");
   if (e.target.name !== "bagian") return;
+  aturSub("bagian");
   const produksi = e.target.value === "PRODUKSI";
   $("#kotakKontrak").hidden = !produksi;
   $$("#kotakKontrak input").forEach(el => {
@@ -240,7 +261,7 @@ function mulaiUbah(token, saya) {
   const d = lengkapi(saya.data);
   siapkanDivisi();
   // Urutan penting: pilihan bagian dan rekening memunculkan isian lanjutannya.
-  for (const n of ["bagian", "kontrak", "kelamin", "nikah", "agama", "punyarek", "baju", "celana", "sepatu"]) {
+  for (const n of ["bagian", "jabatan", "penempatan", "kontrak", "kelamin", "nikah", "agama", "punyarek", "baju", "celana", "sepatu"]) {
     const r = $$(`input[name="${n}"]`, form).find(x => x.value === d[n]);
     if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
   }
