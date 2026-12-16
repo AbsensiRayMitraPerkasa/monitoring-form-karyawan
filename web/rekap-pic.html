@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rekap Daftar PIC Lapangan — Super Admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<meta name="theme-color" content="#1b365d">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="glass.css">
+</head>
+<body>
+<header class="atas">
+  <h1>Super Admin <span class="cap">MASTER</span></h1>
+  <nav class="menu" aria-label="Halaman">
+    <a href="index.html">Daftar Lokasi</a>
+    <a href="rekap-pic.html" aria-current="page">Rekap Daftar PIC Lapangan</a>
+  </nav>
+  <button class="btn merah" id="keluar">Keluar</button>
+</header>
+
+<main>
+  <p class="catatan" id="pesan" role="alert" hidden></p>
+  <section class="ringkas" id="ringkas"></section>
+
+  <section class="kartu">
+    <div class="judul">
+      <h2>Progres Pengisian per PIC</h2>
+    </div>
+    <p class="hasil">Satu lokasi dihitung untuk setiap PIC yang memegang bagian kerja di lokasi itu. Hanya lokasi aktif yang dipantau.</p>
+    <div class="legenda" id="legenda"></div>
+    <div class="saring">
+      <input id="cari" type="search" placeholder="Cari PIC atau lokasi…" aria-label="Cari PIC atau lokasi">
+      <select id="status" aria-label="Saring status lokasi">
+        <option value="">Semua status</option>
+        <option value="belum">Belum lengkap (progres + belum mengisi)</option>
+        <option value="lengkap">Sudah lengkap</option>
+        <option value="progres">Masih progres</option>
+        <option value="kosong">Belum mengisi</option>
+      </select>
+    </div>
+    <div id="rekap"></div>
+  </section>
+</main>
+
+<script src="api.js"></script>
+<script src="rekap-pic.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
