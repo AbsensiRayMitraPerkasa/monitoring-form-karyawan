@@ -247,7 +247,7 @@ const ATUR_TETAP = [
   ["alamat_perusahaan", "Alamat perusahaan", 1], ["jenis_usaha", "Jenis usaha", 1], ["kontak", "Alamat dan kontak di kaki surat", 4],
 ];
 const SEMUA_ATUR = [...ATUR_KLIEN, ...ATUR_PASAL, ...ATUR_JUDUL, ...ATUR_TETAP];
-const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"], ["kode", "kode nomor"],
+const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"],
   ["tempat_ttd", "tempat tanda tangan"], ["ruang_lingkup", "ruang lingkup"], ["jam_kerja", "jam kerja"]];
 
 const sudahDiatur = bagian => diatur.some(t => t.lokasi_id === idLokasi && t.bagian === bagian);
@@ -452,18 +452,19 @@ function formPkwt() {
     <form id="formPkwt">
       <h3>Buat PKWT (${dipilih.size} orang)</h3>
       <div class="kolom">
-        <label>Nomor urut pertama <input name="nomor" inputmode="numeric" pattern="[0-9]+" required value="1"></label>
+        <label>Lanjutkan dari nomor (opsional) <input name="awal" inputmode="numeric" pattern="[0-9]+" placeholder="otomatis"></label>
         <label>Tanggal surat <input name="surat" type="date" required value="${hariIni}"></label>
         <label>Mulai kontrak <input name="mulai" type="date" required></label>
         <label>Selesai kontrak <input name="selesai" type="date" required></label>
       </div>
+      <p class="sub" id="infoNomor">Nomor surat berurutan otomatis: 001/RAYMP/PKWT/${kodeLokasi(data.nama)}/421/…</p>
       <details>
         <summary>Ubah untuk surat ini saja (opsional)</summary>
         <p class="sub">Dikosongkan berarti mengikuti aturan PKWT. Berlaku untuk semua ${dipilih.size} surat yang dibuat sekarang.</p>
         <div class="kolom">
           <label>Jabatan <input name="jabatan"></label>
           <label>Gaji pokok <input name="gaji" placeholder="mis. Rp 3.273.924 per bulan"></label>
-          <label>Kode nomor surat <input name="kode"></label>
+          <label>Kode nomor surat <input name="kode" placeholder="${kodeLokasi(data.nama)}"></label>
           <label>Tempat tanda tangan <input name="tempat_ttd"></label>
         </div>
       </details>
@@ -473,7 +474,15 @@ function formPkwt() {
         <button class="btn utama">Unduh Word</button>
       </div>
     </form>`);
+  rpc("mf_pkwt_nomor_berikut", { p_tahun: Number(hariIni.slice(0, 4)) }).then(n => {
+    const info = $("#infoNomor");
+    if (info) info.textContent = `Nomor surat otomatis, berikutnya ${String(n).padStart(3, "0")} (${kodeLokasi(data.nama)}). Cetak ulang dengan tanggal mulai yang sama memakai nomor lama.`;
+  }).catch(() => {});
 }
+
+// Kode lokasi untuk nomor surat: kata panjang dibuang huruf vokalnya (ATR BPN KENDAL -> ATRBPNKNDL).
+const kodeLokasi = nama => String(nama).toUpperCase().replace(/\bKABUPATEN\b/g, "KAB").split(/[^A-Z0-9]+/)
+  .map(k => k.length > 3 ? k[0] + k.slice(1).replace(/[AIUEO]/g, "") : k).join("");
 
 const tgl = (s, pilihan = { day: "2-digit", month: "long", year: "numeric" }) =>
   s ? new Date(s + "T00:00:00").toLocaleDateString("id-ID", pilihan) : "";
@@ -498,15 +507,19 @@ async function buatPkwt(form) {
     if (kurang.length) throw new Error("Aturan PKWT belum lengkap. " + kurang.join("; ") + ". Klik Atur.");
     const res = await fetch("img/logo.png");
     const logo = new Uint8Array(await res.arrayBuffer());
-    let nomor = Number(f.nomor);
+    const nomorSurat = await rpc("mf_pkwt_nomor", {
+      p_lokasi_id: idLokasi, p_surat: f.surat, p_mulai: f.mulai, p_awal: f.awal ? Number(f.awal) : null,
+      p_daftar: orang.map(i => ({ id: i.id, kode: String(aturan[i.bagian].kode ?? "").trim() || kodeLokasi(data.nama) })),
+    });
     const hasil = orang.map(i => {
+      const nomor = nomorSurat[i.id];
       const isi = buatPkwtDocx(aturan[i.bagian], {
         nomor, hari: tgl(f.surat, { weekday: "long" }), tanggal: tgl(f.surat, { day: "2-digit" }),
         bulan: tgl(f.surat, { month: "long" }), tahun: f.surat.slice(0, 4), tanggalSurat: tgl(f.surat),
         nama: i.nama, nik: i.nik, tempatLahir: i.tempat_lahir, tanggalLahir: tgl(i.tgl_lahir), kelamin: i.kelamin,
         alamat: i.alamat, mulai: tgl(f.mulai), selesai: tgl(f.selesai),
       }, logo);
-      return { nama: namaAman(`PKWT ${nomor++} ${i.nama}.docx`), data: isi };
+      return { nama: namaAman(`PKWT ${nomor.split("/")[0]} ${i.nama}.docx`), data: isi };
     });
     if (hasil.length === 1) unduh(hasil[0].nama, hasil[0].data);
     else unduh(`PKWT ${data.nama}.zip`, buatZip(hasil));

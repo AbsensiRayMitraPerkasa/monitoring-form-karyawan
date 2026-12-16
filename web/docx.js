@@ -154,7 +154,7 @@ function buatPkwtDocx(isi, n, logo) {
 
   const badan =
     p("PERJANJIAN KERJA WAKTU TERTENTU", { rata: "center", tebal: true, garis: true, bawah: 0 }) +
-    p(`No. ${n.nomor}/RAYMP/PKWT/${t.kode}/${n.tahun}`, { rata: "center", tebal: true, bawah: 160 }) +
+    p(`No. ${n.nomor}`, { rata: "center", tebal: true, bawah: 160 }) +
     p(sub(pembuka)) +
     p(`1.\t**${t.penanda_nama}**, bertindak sebagai ${t.penanda_jabatan} **PT. RAY MITRA PERKASA**, ${t.jenis_usaha}, yang berkedudukan di ${t.alamat_perusahaan}, selanjutnya disebut sebagai **PIHAK PERTAMA**.`, { kiri: 397, gantung: 397, tab: [397] }) +
     p("2.", { rata: "left", bawah: 0 }) +
