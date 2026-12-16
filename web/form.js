@@ -156,7 +156,6 @@ form.addEventListener("submit", async e => {
   $("#gagalBerkas").hidden = !gagal.length;
   $("#gagalBerkas b").textContent = gagal.join(", ");
   form.hidden = true;
-  $("#akunAktif").hidden = true;
   form.reset();
   $("#selesai").hidden = false;
 });
@@ -204,51 +203,6 @@ form.addEventListener("change", e => {
   if (!perlu) pilih.value = "";
 });
 
-// Login Google: Supabase mengembalikan token di bagian #... alamat halaman.
-function ambilSesiDariAlamat() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (h.has("access_token")) {
-    simpanSesi({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: Number(h.get("expires_in")) });
-  } else if (h.has("error")) {
-    $("#galatAkun").textContent = "Gagal masuk: " + (h.get("error_description") || h.get("error"));
-  } else return;
-  history.replaceState(null, "", location.pathname + location.search);
-}
-
-function masukGoogle() {
-  const p = new URLSearchParams({ provider: "google", redirect_to: location.origin + location.pathname + location.search, prompt: "select_account" });
-  location.href = SUPABASE_URL + "/auth/v1/authorize?" + p;
-}
-
-const emailSesi = () => {
-  const isi = sesi().token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(atob(isi)).email;
-};
-
-$("#tombolGoogle").addEventListener("click", masukGoogle);
-$$("[data-ganti]").forEach(t => t.addEventListener("click", async () => { await keluar(); masukGoogle(); }));
-
-// Mengembalikan true bila sudah masuk. Isian ganda dicek dari NIK, bukan dari akun.
-async function periksaAkun() {
-  ambilSesiDariAlamat();
-  if (sesi()) {
-    try {
-      await tokenSegar();
-      if (!sesi()) throw Object.assign(new Error("Sesi habis."), { status: 401 });
-      const email = emailSesi();
-      $("#akunAktif b").textContent = email;
-      $("#akunAktif").hidden = false;
-      form.elements.email.value = email;
-      return true;
-    } catch (e) {
-      if (e.status === 401 || e.status === 403) await keluar();
-      else $("#galatAkun").textContent = e.message;
-    }
-  }
-  $("#masukAkun").hidden = false;
-  return false;
-}
-
 async function mulai() {
   try {
     lokasi = kode ? await kirim("/rest/v1/rpc/mf_form", { p_kode: kode }) : null;
@@ -263,7 +217,6 @@ async function mulai() {
     divisi.forEach(d => pilih.add(new Option(d, d)));
   }
   $("#namaLokasi").textContent = lokasi.nama;
-  if (!await periksaAkun()) return;
   $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
   form.hidden = false;
   tampil();
