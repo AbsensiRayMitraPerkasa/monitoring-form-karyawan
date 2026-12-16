@@ -106,7 +106,7 @@ const logoKop = (cx, cy) => `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="${cx
 // Urutan pasal; judul bawaan bisa diganti lewat aturan "judul_<kunci>". Pasal yang isinya kosong dilewati dan nomor menyesuaikan.
 const PASAL = [
   ["umum", "KETENTUAN UMUM"], ["penugasan", "PENUGASAN DAN PENEMPATAN"], ["ruang_lingkup", "RUANG LINGKUP PEKERJAAN"],
-  ["jangka", "JANGKA WAKTU"], ["tata_tertib", "TATA TERTIB DAN DISIPLIN KERJA"], ["sanksi", "KETENTUAN PEMBERIAN SANKSI"],
+  ["jangka", "JANGKA WAKTU"], ["tata_tertib", "TATA TERTIB DAN DISIPLIN KERJA"], ["kewajiban", "KEWAJIBAN DAN ATURAN BEKERJA"], ["sanksi", "KETENTUAN PEMBERIAN SANKSI"],
   ["phk", "PEMUTUSAN HUBUNGAN KERJA"], ["upah", "PENGUPAHAN / GAJI"], ["jam_kerja", "WAKTU KERJA"],
   ["seragam", "PAKAIAN DINAS"], ["penutup", "PENUTUP"],
 ];
@@ -122,9 +122,14 @@ function buatPkwtDocx(isi, n, logo) {
   const t = Object.fromEntries(Object.entries(isi).map(([k, v]) =>
     [k, String(v ?? "").replace(/\{([A-Z]+)\}/g, (m, x) => x in nilai ? (nilai[x] ?? "") : m)]));
   for (const k of ["pembuka", "sepakat", "gaji", "tunjangan", "thr", "evaluasi", "umum", "penugasan", "ruang_lingkup", "tata_tertib",
-    "sanksi", "phk", "jam_kerja", "seragam", "penutup", "kontak", "klien", "jabatan", "kode", "tempat_ttd"]) t[k] ??= "";
+    "sanksi", "phk", "jam_kerja", "seragam", "penutup", "kewajiban", "kontak", "klien", "jabatan", "kode", "tempat_ttd"]) t[k] ??= "";
   const kata = [t.klien, t.jabatan, "PT. RAY MITRA PERKASA"].filter(x => x && x.trim()).map(x => lolos(x.trim()));
   OTOMATIS = new RegExp(`(${[...kata, "Pasal\\s+\\d+"].join("|")})`, "g");
+
+  // {PASAL_PHK} dan {PASAL_SERAGAM} mengikuti nomor pasal yang benar-benar dicetak.
+  const terisi = k => k === "jangka" || (k === "upah" ? t.gaji + t.tunjangan + t.thr : t[k]).trim();
+  const urutan = PASAL.map(([k]) => k).filter(terisi);
+  for (const k of Object.keys(t)) t[k] = t[k].replace(/\{PASAL_(PHK|SERAGAM)\}/g, (m, x) => "Pasal " + (urutan.indexOf(x === "PHK" ? "phk" : "seragam") + 1));
 
   const judul = (no, nama) => p(`PASAL ${no}`, { rata: "center", tebal: true, atas: 200, bawah: 0, lanjut: true }) +
     p(nama, { rata: "center", tebal: true, bawah: 120, lanjut: true });
@@ -137,7 +142,7 @@ function buatPkwtDocx(isi, n, logo) {
     ruang_lingkup: t.ruang_lingkup.trim()
       ? (sendiri(t.ruang_lingkup) ? "" : p(`Ruang lingkup pekerjaan sebagai ${t.jabatan} yang dimaksud dalam perjanjian ini meliputi:`)) + butir(t.ruang_lingkup) : "",
     jangka: butir(`- Kontrak kerja antara PIHAK PERTAMA dan PIHAK KEDUA berlaku terhitung mulai tanggal **${n.mulai}** sampai dengan **${n.selesai}**.\n${t.evaluasi}`),
-    tata_tertib: butir(t.tata_tertib), sanksi: butir(t.sanksi), phk: butir(t.phk),
+    tata_tertib: butir(t.tata_tertib), kewajiban: butir(t.kewajiban), sanksi: butir(t.sanksi), phk: butir(t.phk),
     upah: upah ? (sendiri(upah) ? "" : p("PIHAK KEDUA diberikan upah/gaji sebagai berikut:")) + butir(upah) : "",
     jam_kerja: butir(t.jam_kerja), seragam: butir(t.seragam), penutup: butir(t.penutup),
   };
@@ -161,7 +166,7 @@ function buatPkwtDocx(isi, n, logo) {
     data("Nama", n.nama, true) + data("No. KTP", n.nik) + data("Tempat / Tgl. lahir", `${n.tempatLahir}, ${n.tanggalLahir}`) +
     data("Jenis kelamin", n.kelamin) + data("Jabatan", t.jabatan, true) + data("Alamat", n.alamat) +
     p("Dalam hal ini bertindak untuk dan atas nama dirinya sendiri, selanjutnya disebut sebagai **PIHAK KEDUA**.", { kiri: 397, atas: 80 }) +
-    p(sub(sepakat)) +
+    p(sub(t.alamat_klien?.trim() ? sepakat.replace("{KLIEN}", "{KLIEN}, " + t.alamat_klien.trim()) : sepakat)) +
     tampil.map(([k, nama], i) => judul(i + 1, t["judul_" + k]?.trim() || nama) + isiPasal[k]).join("") +
     p(`Ditandatangani di : ${t.tempat_ttd}`, { rata: "left", atas: 240, bawah: 0, lanjut: true }) +
     p(`Pada tanggal : ${n.tanggalSurat}`, { rata: "left", bawah: 160, lanjut: true }) +

@@ -192,6 +192,7 @@ dialog.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target;
   if (form.id === "formAturan") return simpanAturan(form);
+  if (form.id === "formSederhana") return simpanSederhana(form);
   if (form.id === "formPkwt") return buatPkwt(form);
   const isi = Object.fromEntries(new FormData(form));
   for (const k of ["hp", "nik", "kk", "rekening"]) isi[k] = isi[k].replace(/[\s.+-]/g, "");
@@ -208,8 +209,9 @@ document.addEventListener("click", e => {
   const id = Number(tombol.closest("[data-id]")?.dataset.id);
   const i = data?.isian.find(x => x.id === id);
 
-  if (aksi === "atur") formAturan(tombol.dataset.bagian);
-  else if (aksi === "atur-lain") formAturan($("#bagianLain").value);
+  if (aksi === "atur") formSederhana(tombol.dataset.bagian);
+  else if (aksi === "atur-lain") formSederhana($("#bagianLain").value);
+  else if (aksi === "teks-pasal") formAturan(tombol.closest("form").dataset.bagian);
   else if (aksi === "pkwt") formPkwt();
   else if (aksi === "excel") unduhRekap();
   else if (aksi === "edit") formIsian(i);
@@ -234,7 +236,6 @@ document.addEventListener("click", e => {
 // [kunci, label, jumlah baris] — baris 1 berarti isian pendek.
 const ATUR_KLIEN = [
   ["klien", "Nama klien / tempat kerja", 1], ["jabatan", "Jabatan", 1], ["kode", "Kode nomor surat", 1],
-  ["gaji", "Gaji pokok (boleh kosong; mis. Rp 2.500.000 per bulan atau UMK Kota Semarang)", 1],
   ["tempat_ttd", "Tempat tanda tangan", 1],
 ];
 // Isi tiap pasal, berurutan seperti di surat. Pasal yang isinya kosong dilewati dan nomor menyesuaikan.
@@ -242,9 +243,10 @@ const ATUR_PASAL = [
   ["umum", "Pasal 1 — Ketentuan umum", 6], ["penugasan", "Pasal 2 — Penugasan dan penempatan", 4],
   ["ruang_lingkup", "Pasal 3 — Ruang lingkup pekerjaan", 8],
   ["evaluasi", "Pasal 4 — Jangka waktu: perpanjangan dan evaluasi (tanggal mulai-selesai terisi otomatis)", 4],
-  ["tata_tertib", "Pasal 5 — Tata tertib dan disiplin kerja", 8], ["sanksi", "Pasal 6 — Sanksi", 12],
+  ["tata_tertib", "Pasal 5 — Tata tertib dan disiplin kerja", 8],
+  ["kewajiban", "Kewajiban dan aturan bekerja (boleh kosong)", 5], ["sanksi", "Pasal 6 — Sanksi", 12],
   ["phk", "Pasal 7 — Pemutusan hubungan kerja", 12], ["tunjangan", "Pasal 8 — Tunjangan lain (boleh kosong)", 3],
-  ["thr", "Pasal 8 — THR, BPJS, tanggal dan cara pembayaran", 5], ["jam_kerja", "Pasal 9 — Waktu kerja", 6],
+  ["jam_kerja", "Pasal 9 — Waktu kerja (hari dan jam kerja diisi di form utama)", 6],
   ["seragam", "Pasal 10 — Pakaian dinas", 3], ["penutup", "Pasal 11 — Penutup", 8],
 ];
 // Judul pasal bawaan boleh diganti; kolom dibuat dari daftar ini.
@@ -259,19 +261,81 @@ const ATUR_TETAP = [
   ["alamat_perusahaan", "Alamat perusahaan", 1], ["jenis_usaha", "Jenis usaha", 1], ["kontak", "Alamat dan kontak di kaki surat", 4],
 ];
 const SEMUA_ATUR = [...ATUR_KLIEN, ...ATUR_PASAL, ...ATUR_JUDUL, ...ATUR_TETAP];
-const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"],
-  ["tempat_ttd", "tempat tanda tangan"], ["ruang_lingkup", "ruang lingkup"], ["jam_kerja", "jam kerja"]];
-
-const sudahDiatur = bagian => diatur.some(t => t.lokasi_id === idLokasi && t.bagian === bagian);
+const WAJIB_PKWT = [["klien", "nama klien"], ["gaji", "gaji"], ["mulai", "mulai kontrak"], ["selesai", "selesai kontrak"],
+  ["tempat_ttd", "tempat tanda tangan"], ["jabatan", "jabatan"], ["ruang_lingkup", "ruang lingkup (Ubah teks pasal)"]];
 
 function gambarAturan() {
-  const bagian = BAGIAN.filter(b => sudahDiatur(b) || data.isian.some(i => i.bagian === b));
-  $("#aturan").innerHTML = bagian.map(b => `
+  const semua = [...BAGIAN, ...KUNCI_PKWT];
+  const ada = new Set([...data.isian.map(kunciPkwt), ...diatur.filter(t => t.lokasi_id === idLokasi).map(t => t.bagian)]);
+  const tampil = semua.filter(k => ada.has(k));
+  const siap = k => diatur.some(t => t.lokasi_id === idLokasi && t.bagian === k && t.siap);
+  $("#aturan").innerHTML = tampil.map(k => `
     <li class="baris">
-      <div class="info"><span class="nama">${aman(b)}</span> <span class="lencana ${sudahDiatur(b) ? "" : "abu"}">${sudahDiatur(b) ? "SUDAH DIATUR" : "BELUM DIATUR"}</span></div>
-      <div class="tombol"><button class="btn" data-aksi="atur" data-bagian="${aman(b)}">Atur</button></div>
+      <div class="info"><span class="nama">${aman(namaKunci(k))}</span> <span class="lencana ${siap(k) ? "" : "abu"}">${siap(k) ? "SUDAH DIATUR" : "BELUM DIATUR"}</span></div>
+      <div class="tombol"><button class="btn" data-aksi="atur" data-bagian="${aman(k)}">Atur</button></div>
     </li>`).join("");
-  $("#bagianLain").innerHTML = BAGIAN.filter(b => !bagian.includes(b)).map(b => `<option>${aman(b)}</option>`).join("");
+  $("#bagianLain").innerHTML = semua.filter(k => !ada.has(k)).map(k => `<option value="${aman(k)}">${aman(namaKunci(k))}</option>`).join("");
+}
+
+// Form utama: hanya hal yang berbeda tiap lokasi. Teks pasal mengikuti templat bagian kerja.
+async function formSederhana(kunci) {
+  let v;
+  try {
+    const isi = await ambilAturan(kunci);
+    v = awalPkwt(isi, kunci);
+    const tetangga = !v.alamat_klien && diatur.find(t => t.lokasi_id === idLokasi && t.siap);
+    if (tetangga) v.alamat_klien = (await rpc("mf_pkwt_ambil", { p_lokasi_id: idLokasi, p_bagian: tetangga.bagian })).alamat_klien ?? "";
+  } catch (e) { return pesan(e.message); }
+  const teks = (k, label, attr = "") => `<label>${label} <input name="${k}" value="${aman(v[k])}" ${attr}></label>`;
+  const pilih = (k, label, opsi) => `<label>${label} <select name="${k}">${opsi.map(([o, t]) =>
+    `<option value="${o}" ${String(v[k]) === o ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const lain = diatur.filter(t => t.siap && !(t.lokasi_id === idLokasi && t.bagian === kunci));
+  buka(`
+    <form id="formSederhana" data-bagian="${aman(kunci)}">
+      <h3>PKWT — ${aman(namaKunci(kunci))}</h3>
+      ${lain.length ? `<label>Salin isian dari <select id="salinSederhana"><option value="">—</option>${lain.map(t =>
+        `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(namaKunci(t.bagian))}</option>`).join("")}</select></label>` : ""}
+      <div class="kolom">
+        ${teks("gaji", "Gaji pokok", 'required placeholder="mis. 2400351 atau UMK Kota Semarang"')}
+        ${teks("tunjangan_jabatan", "Tunjangan jabatan (kosong = tidak ada)", 'placeholder="mis. 100000"')}
+        ${teks("mulai", "Mulai kontrak", 'type="date" required')}
+        ${teks("selesai", "Selesai kontrak", 'type="date" required')}
+        ${PILIHAN_YA.map(([k, label]) => pilih(k, label, [["ya", "Ya, dapat"], ["tidak", "Tidak"]])).join("")}
+        ${pilih("hari_kerja", "Hari kerja", [["6", "6 hari seminggu"], ["5", "5 hari seminggu"], ["", "Sesuai templat"]])}
+        ${pilih("evaluasi_bulan", "Evaluasi kinerja", [1, 2, 3, 6, 12].map(n => [String(n), `Setiap ${n} bulan`]))}
+      </div>
+      <label>Jam / shift kerja (satu baris satu shift) <textarea name="jam_shift" rows="3">${aman(v.jam_shift)}</textarea></label>
+      <div class="kolom">
+        ${teks("klien", "Nama klien", "required")}
+        ${teks("alamat_klien", "Alamat klien")}
+        ${teks("tempat_ttd", "Tempat tanda tangan", "required")}
+        ${teks("kode", "Kode nomor surat (kosong = otomatis)", `placeholder="${kodeLokasi(data.nama)}"`)}
+      </div>
+      <p class="sub">Tanggal surat otomatis mengikuti hari PKWT dibuat.</p>
+      <p class="galat" role="alert"></p>
+      <div class="kaki">
+        <button type="button" class="btn" data-aksi="teks-pasal">Ubah teks pasal</button>
+        <button type="button" class="btn" data-aksi="tutup">Batal</button>
+        <button class="btn utama">Simpan</button>
+      </div>
+    </form>`);
+}
+
+async function salinSederhana(nomor) {
+  const form = $("#formSederhana"), sumber = diatur[Number(nomor)];
+  try {
+    const isi = awalPkwt(await rpc("mf_pkwt_ambil", { p_lokasi_id: sumber.lokasi_id, p_bagian: sumber.bagian }), sumber.bagian);
+    for (const k of KOLOM_SEDERHANA) if (!["klien", "alamat_klien", "tempat_ttd", "kode"].includes(k)) form.elements[k].value = isi[k];
+  } catch (e) { $(".galat", form).textContent = e.message; }
+}
+
+async function simpanSederhana(form) {
+  const isi = Object.fromEntries(new FormData(form));
+  if (isi.selesai < isi.mulai) return void ($(".galat", form).textContent = "Tanggal selesai lebih awal dari tanggal mulai.");
+  const tombol = $(".btn.utama", form);
+  tombol.disabled = true;
+  await ubah("mf_pkwt_simpan", { p_lokasi_id: idLokasi, p_bagian: form.dataset.bagian, p_isi: isi });
+  tombol.disabled = false;
 }
 
 // Teks tersimpan, dilengkapi nama klien dan kode bawaan dari nama lokasi.
@@ -296,12 +360,12 @@ async function formAturan(bagian) {
   const lain = diatur.filter(t => !(t.lokasi_id === idLokasi && t.bagian === bagian));
   buka(`
     <form id="formAturan" data-bagian="${aman(bagian)}">
-      <h3>Aturan PKWT — ${aman(bagian)}</h3>
+      <h3>Teks pasal — ${aman(namaKunci(bagian))}</h3>
       <div class="kolom">
-        <label>Isi awal dari templat bagian kerja <select id="templat"><option value="">—</option>${BAGIAN.map(b =>
-          `<option>${aman(b)}</option>`).join("")}</select></label>
+        <label>Isi awal dari templat bagian kerja <select id="templat"><option value="">—</option>${[...BAGIAN, ...KUNCI_PKWT].map(b =>
+          `<option value="${aman(b)}">${aman(namaKunci(b))}</option>`).join("")}</select></label>
         ${lain.length ? `<label>Salin dari lokasi lain <select id="salinDari"><option value="">—</option>${lain.map(t =>
-          `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
+          `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(namaKunci(t.bagian))}</option>`).join("")}</select></label>` : ""}
       </div>
       <div class="unggah" id="zonaFile">
         <b>Tambahkan templat dari file PKWT (.docx)</b>
@@ -417,7 +481,8 @@ async function periksaBerkas(berkas) {
 async function simpanAturan(form) {
   const tombol = $(".btn.utama", form);
   tombol.disabled = true;
-  await ubah("mf_pkwt_simpan", { p_lokasi_id: idLokasi, p_bagian: form.dataset.bagian, p_isi: Object.fromEntries(new FormData(form)) });
+  await ubah("mf_pkwt_simpan", { p_lokasi_id: idLokasi, p_bagian: form.dataset.bagian, // Hanya kolom yang diubah yang disimpan, supaya pasal lain tetap mengikuti templat.
+    p_isi: Object.fromEntries([...form.querySelectorAll("input[name], textarea[name]")].filter(el => el.value !== el.defaultValue).map(el => [el.name, el.value])) });
   tombol.disabled = false;
 }
 
@@ -459,36 +524,21 @@ function unduhRekap() {
 function formPkwt() {
   if (!dipilih.size) return pesan("Centang dulu karyawan yang mau dibuatkan PKWT.");
   pesan("");
-  const hariIni = new Date().toLocaleDateString("en-CA");
   buka(`
     <form id="formPkwt">
       <h3>Buat PKWT (${dipilih.size} orang)</h3>
-      <div class="kolom">
-        <label>Lanjutkan dari nomor (opsional) <input name="awal" inputmode="numeric" pattern="[0-9]+" placeholder="otomatis"></label>
-        <label>Tanggal surat <input name="surat" type="date" required value="${hariIni}"></label>
-        <label>Mulai kontrak <input name="mulai" type="date" required></label>
-        <label>Selesai kontrak <input name="selesai" type="date" required></label>
-      </div>
-      <p class="sub" id="infoNomor">Nomor surat berurutan otomatis: 001/RAYMP/PKWT/${kodeLokasi(data.nama)}/421/…</p>
-      <details>
-        <summary>Ubah untuk surat ini saja (opsional)</summary>
-        <p class="sub">Dikosongkan berarti mengikuti aturan PKWT. Berlaku untuk semua ${dipilih.size} surat yang dibuat sekarang.</p>
-        <div class="kolom">
-          <label>Jabatan <input name="jabatan"></label>
-          <label>Gaji pokok <input name="gaji" placeholder="mis. Rp 3.273.924 per bulan"></label>
-          <label>Kode nomor surat <input name="kode" placeholder="${kodeLokasi(data.nama)}"></label>
-          <label>Tempat tanda tangan <input name="tempat_ttd"></label>
-        </div>
-      </details>
+      <p class="sub">Isi surat mengikuti pengaturan di Aturan PKWT. Tanggal surat: hari ini.</p>
+      <label>Lanjutkan dari nomor (opsional) <input name="awal" inputmode="numeric" pattern="[0-9]+" placeholder="otomatis"></label>
+      <p class="sub" id="infoNomor">Nomor surat berurutan otomatis.</p>
       <p class="galat" role="alert"></p>
       <div class="kaki">
         <button type="button" class="btn" data-aksi="tutup">Batal</button>
         <button class="btn utama">Unduh Word</button>
       </div>
     </form>`);
-  rpc("mf_pkwt_nomor_berikut", { p_tahun: Number(hariIni.slice(0, 4)) }).then(n => {
+  rpc("mf_pkwt_nomor_berikut", { p_tahun: new Date().getFullYear() }).then(n => {
     const info = $("#infoNomor");
-    if (info) info.textContent = `Nomor surat otomatis, berikutnya ${String(n).padStart(3, "0")} (${kodeLokasi(data.nama)}). Cetak ulang dengan tanggal mulai yang sama memakai nomor lama.`;
+    if (info) info.textContent = `Nomor surat berikutnya ${String(n).padStart(3, "0")}. Cetak ulang dengan tanggal mulai yang sama memakai nomor lama.`;
   }).catch(() => {});
 }
 
@@ -502,7 +552,7 @@ const tgl = (s, pilihan = { day: "2-digit", month: "long", year: "numeric" }) =>
 async function buatPkwt(form) {
   const galat = t => { $(".galat", form).textContent = t; };
   const f = Object.fromEntries(new FormData(form));
-  if (f.selesai < f.mulai) return galat("Tanggal selesai lebih awal dari tanggal mulai.");
+  const surat = new Date().toLocaleDateString("en-CA");
   const orang = data.isian.filter(i => dipilih.has(i.id));
   const belumLengkap = orang.filter(i => !i.tempat_lahir || !i.tgl_lahir).map(i => i.nama);
   if (belumLengkap.length) return galat("Tempat/tanggal lahir belum diisi: " + belumLengkap.join(", "));
@@ -510,26 +560,30 @@ async function buatPkwt(form) {
   tombol.disabled = true;
   try {
     const aturan = {}, kurang = [];
-    for (const bagian of new Set(orang.map(i => i.bagian))) {
-      aturan[bagian] = await ambilAturan(bagian);
-      for (const k of ["jabatan", "gaji", "kode", "tempat_ttd"]) if (f[k]?.trim()) aturan[bagian][k] = f[k].trim();
-      const kosong = WAJIB_PKWT.filter(([k]) => !String(aturan[bagian][k] ?? "").trim()).map(([, label]) => label);
-      if (kosong.length) kurang.push(`${bagian}: ${kosong.join(", ")}`);
+    for (const k of new Set(orang.map(kunciPkwt))) {
+      aturan[k] = await ambilAturan(k);
+      const kosong = WAJIB_PKWT.filter(([x]) => !String(aturan[k][x] ?? "").trim()).map(([, label]) => label);
+      if (kosong.length) kurang.push(`${namaKunci(k)}: ${kosong.join(", ")}`);
     }
     if (kurang.length) throw new Error("Aturan PKWT belum lengkap. " + kurang.join("; ") + ". Klik Atur.");
     const res = await fetch("img/logo.png");
     const logo = new Uint8Array(await res.arrayBuffer());
-    const nomorSurat = await rpc("mf_pkwt_nomor", {
-      p_lokasi_id: idLokasi, p_surat: f.surat, p_mulai: f.mulai, p_awal: f.awal ? Number(f.awal) : null,
-      p_daftar: orang.map(i => ({ id: i.id, kode: String(aturan[i.bagian].kode ?? "").trim() || kodeLokasi(data.nama) })),
-    });
+    // Nomor diminta per tanggal mulai kontrak (bisa beda antar bagian kerja).
+    const nomorSurat = {};
+    for (const mulai of new Set(orang.map(i => aturan[kunciPkwt(i)].mulai))) {
+      Object.assign(nomorSurat, await rpc("mf_pkwt_nomor", {
+        p_lokasi_id: idLokasi, p_surat: surat, p_mulai: mulai, p_awal: f.awal ? Number(f.awal) : null,
+        p_daftar: orang.filter(i => aturan[kunciPkwt(i)].mulai === mulai)
+          .map(i => ({ id: i.id, kode: String(aturan[kunciPkwt(i)].kode ?? "").trim() || kodeLokasi(data.nama) })),
+      }));
+    }
     const hasil = orang.map(i => {
-      const nomor = nomorSurat[i.id];
-      const isi = buatPkwtDocx(aturan[i.bagian], {
-        nomor, hari: tgl(f.surat, { weekday: "long" }), tanggal: tgl(f.surat, { day: "2-digit" }),
-        bulan: tgl(f.surat, { month: "long" }), tahun: f.surat.slice(0, 4), tanggalSurat: tgl(f.surat),
+      const nomor = nomorSurat[i.id], atur = aturan[kunciPkwt(i)];
+      const isi = buatPkwtDocx(susunPkwt(atur), {
+        nomor, hari: tgl(surat, { weekday: "long" }), tanggal: tgl(surat, { day: "2-digit" }),
+        bulan: tgl(surat, { month: "long" }), tahun: surat.slice(0, 4), tanggalSurat: tgl(surat),
         nama: i.nama, nik: i.nik, tempatLahir: i.tempat_lahir, tanggalLahir: tgl(i.tgl_lahir), kelamin: i.kelamin,
-        alamat: i.alamat, mulai: tgl(f.mulai), selesai: tgl(f.selesai),
+        alamat: i.alamat, mulai: tgl(atur.mulai), selesai: tgl(atur.selesai),
       }, logo);
       return { nama: namaAman(`PKWT ${nomor.split("/")[0]} ${i.nama}.docx`), data: isi };
     });
@@ -557,6 +611,7 @@ document.addEventListener("change", e => {
     return;
   }
   if (e.target.id === "berkasPkwt") { periksaBerkas(e.target.files[0]); e.target.value = ""; }
+  else if (e.target.id === "salinSederhana") { if (e.target.value) salinSederhana(e.target.value); }
   else if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
   else if (e.target.id === "templat") { if (e.target.value) muatTemplat(e.target.value); }
   else if (e.target.id === "semua") {
