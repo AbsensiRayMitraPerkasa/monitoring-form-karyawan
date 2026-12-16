@@ -30,7 +30,8 @@ function awalPkwt(isi, kunci) {
   return Object.fromEntries(KOLOM_SEDERHANA.map(k => [k, isi[k] ?? awal[k] ?? ""]));
 }
 
-const HARI_KERJA = { 5: "5 (lima) hari dalam seminggu dengan libur 2 (dua) hari", 6: "6 (enam) hari dalam seminggu dengan libur 1 (satu) hari" };
+const HARI_KERJA = Object.fromEntries(["satu", "dua", "tiga", "empat", "lima", "enam", "tujuh"].map((kata, i, semua) =>
+  [i + 1, `${i + 1} (${kata}) hari dalam seminggu${i < 6 ? ` dengan libur ${6 - i} (${semua[5 - i]}) hari` : ""}`]));
 
 // Menyusun aturan tersimpan menjadi teks siap cetak untuk buatPkwtDocx.
 function susunPkwt(a) {

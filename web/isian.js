@@ -302,7 +302,7 @@ async function formSederhana(kunci) {
         ${teks("mulai", "Mulai kontrak", 'type="date" required')}
         ${teks("selesai", "Selesai kontrak", 'type="date" required')}
         ${PILIHAN_YA.map(([k, label]) => pilih(k, label, [["ya", "Ya, dapat"], ["tidak", "Tidak"]])).join("")}
-        ${pilih("hari_kerja", "Hari kerja", [["6", "6 hari seminggu"], ["5", "5 hari seminggu"], ["", "Sesuai templat"]])}
+        ${pilih("hari_kerja", "Hari kerja", [...[1, 2, 3, 4, 5, 6, 7].map(n => [String(n), `${n} hari seminggu`]), ["", "Sesuai templat"]])}
         ${pilih("evaluasi_bulan", "Evaluasi kinerja", [1, 2, 3, 6, 12].map(n => [String(n), `Setiap ${n} bulan`]))}
       </div>
       <label>Jam / shift kerja (satu baris satu shift) <textarea name="jam_shift" rows="3">${aman(v.jam_shift)}</textarea></label>
