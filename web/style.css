@@ -82,3 +82,13 @@ summary { cursor: pointer; font-weight: 700; margin: 6px 0 12px; }
 #formMasuk label { margin-bottom: 12px; }
 #formMasuk .btn { width: 100%; padding: 12px; font-size: 15px; }
 .kaki a.btn { text-align: center; }
+
+.alat { display: flex; gap: 6px; margin: 4px 0 4px; }
+.btn.kecil { padding: 6px 10px; font-size: 12px; }
+.kolomAtur { margin-bottom: 10px; }
+.kolomAtur label { margin-bottom: 0; }
+.sub { color: var(--redup); font-size: 12.5px; margin: 8px 0 12px; }
+dialog { width: min(640px, calc(100vw - 24px)); overflow-y: auto; }
+.daftar-pilih > li { margin-bottom: 8px; }
+.daftar-pilih .induk { margin: 0 0 4px; }
+.daftar-pilih .bagianPic { margin: 0 0 4px 26px; }

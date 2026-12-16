@@ -7,7 +7,14 @@ const dialog = $("#dialog");
 let lokasi = [];
 let daftarPic = [];
 const TANPA_PIC = "-"; // nilai saringan untuk lokasi tanpa PIC
-const cocokPic = (l, pic) => !pic || (l.pic || TANPA_PIC) === pic;
+// PIC melekat pada bagian kerja; satu lokasi bisa punya beberapa PIC.
+const cocokPic = (l, pic) => !pic || l.bagian.some(b => (b.pic || TANPA_PIC) === pic);
+const ringkasPic = l => {
+  const per = new Map();
+  for (const b of l.bagian) per.set(b.pic || "", [...(per.get(b.pic || "") || []), b.bagian]);
+  return [...per].sort(([a], [b]) => (a === "") - (b === "") || a.localeCompare(b, "id"))
+    .map(([pic, bagian]) => `<b>${pic ? aman(pic) : "belum ada PIC"}</b> (${bagian.map(aman).join(", ")})`).join(" · ");
+};
 
 const aman = t => String(t).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -47,7 +54,7 @@ function gambar() {
         <span class="nama">${aman(l.nama)}</span>
         <span class="lencana ${l.aktif ? "" : "abu"}">${l.aktif ? "AKTIF" : "NONAKTIF"}</span>
         <span class="slug">${aman(slug(l.nama))}</span>
-        <span class="rinci">PIC: ${l.pic ? `<b>${aman(l.pic)}</b>` : "belum ada"}</span>
+        <span class="rinci">PIC: ${ringkasPic(l)}</span>
         <span class="rinci">${l.bagian.length} bagian · ${angka(anggota(l))} anggota · terisi ${angka(l.terisi)} dari ${angka(anggota(l))}</span>
       </div>
       <div class="tombol">
@@ -94,7 +101,7 @@ function formLokasi(l) {
 function formPic() {
   buka(`
     <form id="formPic">
-      <h3>Atur PIC Lokasi</h3>
+      <h3>Atur PIC per Bagian Kerja</h3>
       <label>PIC
         <select name="pic" required>
           <option value="" disabled selected>Pilih PIC…</option>
@@ -103,14 +110,18 @@ function formPic() {
         </select>
       </label>
       <label>Cari lokasi <input id="cariPic" type="search" placeholder="Nama lokasi…"></label>
-      <label class="centang"><input type="checkbox" id="belumPic"> Hanya yang belum ada PIC</label>
+      <label class="centang"><input type="checkbox" id="belumPic"> Hanya bagian yang belum ada PIC</label>
       <label class="centang"><input type="checkbox" id="semuaPic"> Pilih semua yang tampil</label>
       <ul class="daftar-pilih">${[...lokasi].sort((a, b) => a.nama.localeCompare(b.nama, "id")).map(l => `
-        <li data-nama="${aman(l.nama.toLowerCase())}" data-pic="${aman(l.pic || "")}">
-          <label class="centang"><input type="checkbox" name="lokasi" value="${l.id}">
-            <span>${aman(l.nama)}<small>${l.pic ? aman(l.pic) : "belum ada PIC"}</small></span></label>
+        <li data-nama="${aman(l.nama.toLowerCase())}">
+          <label class="centang induk"><input type="checkbox" class="lokasiPic"><b>${aman(l.nama)}</b></label>
+          ${l.bagian.map(b => `
+          <label class="centang bagianPic" data-pic="${aman(b.pic || "")}">
+            <input type="checkbox" name="bagian" value="${b.id}">
+            <span>${aman(b.bagian)} <small>${angka(b.jumlah)} anggota · ${b.pic ? "PIC " + aman(b.pic) : "belum ada PIC"}</small></span>
+          </label>`).join("")}
         </li>`).join("")}</ul>
-      <p class="hasil" id="jumlahPilih">0 lokasi dipilih</p>
+      <p class="hasil" id="jumlahPilih">0 bagian dipilih</p>
       <p class="galat" role="alert"></p>
       <div class="kaki">
         <button type="button" class="btn" data-aksi="tutup">Batal</button>
@@ -121,8 +132,8 @@ function formPic() {
 
 async function simpanPic(form) {
   const pic = form.elements.pic.value;
-  const ids = [...form.querySelectorAll('[name="lokasi"]:checked')].map(c => Number(c.value));
-  if (!ids.length) return void ($(".galat", form).textContent = "Belum ada lokasi yang dicentang.");
+  const ids = [...form.querySelectorAll('[name="bagian"]:checked')].map(c => Number(c.value));
+  if (!ids.length) return void ($(".galat", form).textContent = "Belum ada bagian kerja yang dicentang.");
   const simpan = $(".btn.utama", form);
   simpan.disabled = true;
   await ubah("mf_atur_pic", { p_pic: pic === TANPA_PIC ? "" : pic, p_ids: ids });
@@ -132,17 +143,26 @@ async function simpanPic(form) {
 dialog.addEventListener("input", e => {
   const form = e.target.closest("#formPic");
   if (!form) return;
-  const baris = [...form.querySelectorAll(".daftar-pilih li")];
+  const lokasiLi = [...form.querySelectorAll(".daftar-pilih > li")];
+  const tampilBagian = li => [...li.querySelectorAll(".bagianPic")].filter(x => !x.hidden);
   if (e.target.id === "cariPic" || e.target.id === "belumPic") {
     const q = $("#cariPic", form).value.trim().toLowerCase();
     const belum = $("#belumPic", form).checked;
-    baris.forEach(li => { li.hidden = !li.dataset.nama.includes(q) || (belum && li.dataset.pic !== ""); });
+    for (const li of lokasiLi) {
+      li.querySelectorAll(".bagianPic").forEach(x => { x.hidden = belum && x.dataset.pic !== ""; });
+      li.hidden = !li.dataset.nama.includes(q) || !tampilBagian(li).length;
+    }
     $("#semuaPic", form).checked = false;
   } else if (e.target.id === "semuaPic") {
-    baris.filter(li => !li.hidden).forEach(li => { $("input", li).checked = e.target.checked; });
+    lokasiLi.filter(li => !li.hidden).forEach(li => {
+      tampilBagian(li).forEach(x => { $("input", x).checked = e.target.checked; });
+      $(".lokasiPic", li).checked = e.target.checked;
+    });
+  } else if (e.target.classList.contains("lokasiPic")) {
+    tampilBagian(e.target.closest("li")).forEach(x => { $("input", x).checked = e.target.checked; });
   }
   $("#jumlahPilih", form).textContent =
-    `${form.querySelectorAll('[name="lokasi"]:checked').length} lokasi dipilih`;
+    `${form.querySelectorAll('[name="bagian"]:checked').length} bagian dipilih`;
 });
 
 function pesan(teks) {
