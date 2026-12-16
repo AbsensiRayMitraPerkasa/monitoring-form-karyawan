@@ -213,6 +213,7 @@ document.addEventListener("click", e => {
   else if (aksi === "atur-lain") formSederhana($("#bagianLain").value);
   else if (aksi === "teks-pasal") formAturan(tombol.closest("form").dataset.bagian);
   else if (aksi === "pkwt") formPkwt();
+  else if (aksi === "word") formWord();
   else if (aksi === "excel") unduhRekap();
   else if (aksi === "edit") formIsian(i);
   else if (aksi === "tutup") dialog.close();
@@ -342,7 +343,6 @@ async function simpanSederhana(form) {
 async function ambilAturan(bagian, lokasi = idLokasi) {
   const isi = await rpc("mf_pkwt_ambil", { p_lokasi_id: lokasi, p_bagian: bagian });
   isi.klien ||= data.nama;
-  isi.kode ||= (data.nama.match(/[A-Za-z0-9]+/g) || []).map(k => k[0]).join("").toUpperCase(); // singkatan, bisa diubah
   return isi;
 }
 
@@ -521,6 +521,36 @@ function unduhRekap() {
   ]));
 }
 
+// File templat Word: diunggah sekali, dipakai semua lokasi.
+async function formWord() {
+  let ada;
+  try { ada = await rpc("mf_word_daftar"); } catch (e) { return pesan(e.message); }
+  buka(`
+    <form id="formWord">
+      <h3>Templat Word PKWT</h3>
+      <p class="sub">Pilih semua file templat sekaligus (.docx). Bagian dikenali dari nama file; mengunggah lagi akan menggantikan.</p>
+      <ul>${JENIS_WORD.map(([j, label]) => `<li>${ada[j] ? "✓" : "–"} <b>${label}</b> <small>${aman(ada[j] ?? "belum ada")}</small></li>`).join("")}</ul>
+      <label class="btn utama">Pilih file<input type="file" id="berkasWord" accept=".docx" multiple hidden></label>
+      <p class="galat" role="alert"></p>
+      <div class="kaki"><button type="button" class="btn" data-aksi="tutup">Tutup</button></div>
+    </form>`);
+}
+
+async function unggahWord(files) {
+  const galat = $("#formWord .galat"), lewati = [];
+  galat.textContent = "Mengunggah…";
+  try {
+    for (const file of files) {
+      const jenis = (JENIS_WORD.find(([, , pola]) => pola.test(file.name)) || [])[0];
+      if (!jenis || !/\.docx$/i.test(file.name)) { lewati.push(file.name); continue; }
+      const isi = await new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = gagal; r.readAsDataURL(file); });
+      await rpc("mf_word_simpan", { p_jenis: jenis, p_nama: file.name, p_isi: isi });
+    }
+    await formWord();
+    if (lewati.length) $("#formWord .galat").textContent = "Tidak dikenali dari namanya: " + lewati.join(", ");
+  } catch (e) { galat.textContent = e.message; }
+}
+
 function formPkwt() {
   if (!dipilih.size) return pesan("Centang dulu karyawan yang mau dibuatkan PKWT.");
   pesan("");
@@ -568,6 +598,12 @@ async function buatPkwt(form) {
     if (kurang.length) throw new Error("Aturan PKWT belum lengkap. " + kurang.join("; ") + ". Klik Atur.");
     const res = await fetch("img/logo.png");
     const logo = new Uint8Array(await res.arrayBuffer());
+    const templat = {};
+    for (const jenis of new Set(orang.map(i => jenisWord(kunciPkwt(i))).filter(Boolean))) {
+      const t = await rpc("mf_word_ambil", { p_jenis: jenis });
+      if (!t) throw new Error(`Templat Word ${JENIS_WORD.find(x => x[0] === jenis)[1]} belum diunggah. Klik Templat Word.`);
+      templat[jenis] = Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    }
     // Nomor diminta per tanggal mulai kontrak (bisa beda antar bagian kerja).
     const nomorSurat = {};
     for (const mulai of new Set(orang.map(i => aturan[kunciPkwt(i)].mulai))) {
@@ -577,16 +613,21 @@ async function buatPkwt(form) {
           .map(i => ({ id: i.id, kode: String(aturan[kunciPkwt(i)].kode ?? "").trim() || kodeLokasi(data.nama) })),
       }));
     }
-    const hasil = orang.map(i => {
+    const hasil = [];
+    for (const i of orang) {
       const nomor = nomorSurat[i.id], atur = aturan[kunciPkwt(i)];
-      const isi = buatPkwtDocx(susunPkwt(atur), {
+      const siap = susunPkwt(atur), jenis = jenisWord(kunciPkwt(i));
+      const orangnya = {
+        jabatanData: /^KEAMANAN/.test(i.bagian) && i.jabatan ? i.jabatan + (i.penempatan ? ` (${i.penempatan})` : "") : siap.jabatan,
         nomor, hari: tgl(surat, { weekday: "long" }), tanggal: tgl(surat, { day: "2-digit" }),
         bulan: tgl(surat, { month: "long" }), tahun: surat.slice(0, 4), tanggalSurat: tgl(surat),
         nama: i.nama, nik: i.nik, tempatLahir: i.tempat_lahir, tanggalLahir: tgl(i.tgl_lahir), kelamin: i.kelamin,
         alamat: i.alamat, mulai: tgl(atur.mulai), selesai: tgl(atur.selesai),
-      }, logo);
-      return { nama: namaAman(`PKWT ${nomor.split("/")[0]} ${i.nama}.docx`), data: isi };
-    });
+      };
+      // Bagian tanpa templat Word memakai susunan bawaan aplikasi.
+      const isi = jenis ? await isiTemplatWord(templat[jenis].slice(), siap, orangnya) : buatPkwtDocx(siap, orangnya, logo);
+      hasil.push({ nama: namaAman(`PKWT ${nomor.split("/")[0]} ${i.nama}.docx`), data: isi });
+    }
     if (hasil.length === 1) unduh(hasil[0].nama, hasil[0].data);
     else unduh(`PKWT ${data.nama}.zip`, buatZip(hasil));
     dialog.close();
@@ -610,6 +651,7 @@ document.addEventListener("change", e => {
     });
     return;
   }
+  if (e.target.id === "berkasWord") { unggahWord([...e.target.files]); e.target.value = ""; return; }
   if (e.target.id === "berkasPkwt") { periksaBerkas(e.target.files[0]); e.target.value = ""; }
   else if (e.target.id === "salinSederhana") { if (e.target.value) salinSederhana(e.target.value); }
   else if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
