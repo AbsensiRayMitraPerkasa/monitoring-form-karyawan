@@ -290,12 +290,9 @@ async function formSederhana(kunci) {
   const teks = (k, label, attr = "") => `<label>${label} <input name="${k}" value="${aman(v[k])}" ${attr}></label>`;
   const pilih = (k, label, opsi) => `<label>${label} <select name="${k}">${opsi.map(([o, t]) =>
     `<option value="${o}" ${String(v[k]) === o ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
-  const lain = diatur.filter(t => t.siap && !(t.lokasi_id === idLokasi && t.bagian === kunci));
   buka(`
     <form id="formSederhana" data-bagian="${aman(kunci)}">
       <h3>PKWT — ${aman(namaKunci(kunci))}</h3>
-      ${lain.length ? `<label>Salin isian dari <select id="salinSederhana"><option value="">—</option>${lain.map(t =>
-        `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(namaKunci(t.bagian))}</option>`).join("")}</select></label>` : ""}
       <fieldset class="berkas"><legend>Upah & masa kontrak</legend><div class="kolom">
         ${teks("gaji", "Gaji pokok", 'required placeholder="mis. 2400351 atau UMK Kota Semarang"')}
         ${teks("tunjangan_jabatan", "Tunjangan jabatan (kosong = tidak ada)", 'placeholder="mis. 100000"')}
@@ -325,14 +322,6 @@ async function formSederhana(kunci) {
         <button class="btn utama">Simpan</button>
       </div>
     </form>`);
-}
-
-async function salinSederhana(nomor) {
-  const form = $("#formSederhana"), sumber = diatur[Number(nomor)];
-  try {
-    const isi = awalPkwt(await rpc("mf_pkwt_ambil", { p_lokasi_id: sumber.lokasi_id, p_bagian: sumber.bagian }), sumber.bagian);
-    for (const k of KOLOM_SEDERHANA) if (!["klien", "alamat_klien", "tempat_ttd", "kode"].includes(k)) form.elements[k].value = isi[k];
-  } catch (e) { $(".galat", form).textContent = e.message; }
 }
 
 async function simpanSederhana(form) {
@@ -658,7 +647,6 @@ document.addEventListener("change", e => {
   }
   if (e.target.id === "berkasWord") { unggahWord([...e.target.files]); e.target.value = ""; return; }
   if (e.target.id === "berkasPkwt") { periksaBerkas(e.target.files[0]); e.target.value = ""; }
-  else if (e.target.id === "salinSederhana") { if (e.target.value) salinSederhana(e.target.value); }
   else if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
   else if (e.target.id === "templat") { if (e.target.value) muatTemplat(e.target.value); }
   else if (e.target.id === "semua") {
