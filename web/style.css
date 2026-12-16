@@ -23,6 +23,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .angka span { color: var(--redup); font-size: 13px; }
 
 .kartu { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+.aksiJudul { display: flex; gap: 8px; flex-wrap: wrap; }
 .judul { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .saring { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .saring input { flex: 1 1 240px; }

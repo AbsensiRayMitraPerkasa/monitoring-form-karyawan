@@ -199,6 +199,7 @@ document.addEventListener("click", e => {
   if (aksi === "atur") formAturan(tombol.dataset.bagian);
   else if (aksi === "atur-lain") formAturan($("#bagianLain").value);
   else if (aksi === "pkwt") formPkwt();
+  else if (aksi === "excel") unduhRekap();
   else if (aksi === "edit") formIsian(i);
   else if (aksi === "tutup") dialog.close();
   else if (["tebal", "butir", "tabel"].includes(aksi)) alatTulis(aksi, tombol.closest(".kolomAtur").querySelector("textarea"));
@@ -416,6 +417,32 @@ const unduh = (nama, isi) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 const namaAman = n => n.replace(/[\\/:*?"<>|]+/g, "-");
+
+// Rekap isian ke Excel: karyawan yang dicentang, atau semuanya bila tidak ada yang dicentang.
+function unduhRekap() {
+  if (!data) return;
+  const orang = data.isian.filter(i => !dipilih.size || dipilih.has(i.id));
+  if (!orang.length) return pesan("Belum ada isian untuk diunduh.");
+  pesan("");
+  const tgl = t => t ? String(t).split("-").reverse().join("-") : "";
+  const kolom = KOLOM.filter(([k]) => k !== "divisi" || data.divisi);
+  const baris = [["No", ...kolom.map(k => k[1]), "Dikirim", "Diubah", "Catatan"],
+    ...orang.map((i, n) => [n + 1, ...kolom.map(([k]) => k === "tgl_lahir" ? tgl(i[k]) : i[k] ?? ""),
+      tanggal(i.dibuat), i.diubah ? tanggal(i.diubah) : "", i.uji ? "UJI" : ""])];
+  // Jumlah per ukuran untuk pesanan seragam; isian uji tidak dihitung.
+  const ukuran = [["Jenis", "Ukuran", "Jumlah"]];
+  for (const [kunci, label, pilihan] of KOLOM.filter(([k]) => ["baju", "celana", "sepatu"].includes(k))) {
+    for (const u of pilihan) {
+      const n = orang.filter(i => !i.uji && i[kunci] === u).length;
+      if (n) ukuran.push([label, u, n]);
+    }
+  }
+  const lebar = baris[0].map((_, c) => Math.min(45, Math.max(...baris.map(b => String(b[c]).length)) + 3));
+  unduh(`Rekap Karyawan - ${data.nama} - ${new Date().toLocaleDateString("en-CA")}.xlsx`, buatXlsx([
+    { nama: "Data karyawan", baris, lebar, saring: true },
+    { nama: "Rekap ukuran", baris: ukuran, lebar: [18, 10, 10] },
+  ]));
+}
 
 function formPkwt() {
   if (!dipilih.size) return pesan("Centang dulu karyawan yang mau dibuatkan PKWT.");

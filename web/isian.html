@@ -34,7 +34,10 @@
   <section class="kartu">
     <div class="judul">
       <h2>Data Karyawan</h2>
-      <button class="btn utama" data-aksi="pkwt">Buat PKWT</button>
+      <div class="aksiJudul">
+        <button class="btn" data-aksi="excel">Unduh Excel</button>
+        <button class="btn utama" data-aksi="pkwt">Buat PKWT</button>
+      </div>
     </div>
     <div class="saring">
       <input id="cari" type="search" placeholder="Cari nama atau NIK…" aria-label="Cari nama atau NIK">
@@ -50,6 +53,7 @@
 <script src="api.js"></script>
 <script src="berkas.js"></script>
 <script src="docx.js"></script>
+<script src="xlsx.js"></script>
 <script src="pkwt-baca.js"></script>
 <script src="isian.js"></script>
 </body>
