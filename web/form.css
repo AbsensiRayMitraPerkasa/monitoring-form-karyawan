@@ -43,3 +43,5 @@ form label.setuju input { width: 20px; height: 20px; flex: none; margin: 0; }
 .pilih.daftar span { display: inline; min-width: 0; text-align: left; padding: 0; border: 0; background: none; color: inherit; }
 .pilih.daftar input:checked + span { background: none; color: inherit; font-weight: 700; }
 .pilih.daftar label:has(input:checked) { border-color: var(--dongker); background: #eef3fb; }
+.bantuan { text-align: center; font-size: 14px; color: var(--redup); margin: 18px 0 8px; }
+.bantuan a { display: inline-block; margin-top: 6px; padding: 10px 16px; border-radius: 10px; background: #e8f6ee; color: #0f6b3a; font-weight: 700; text-decoration: none; }
