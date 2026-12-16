@@ -80,3 +80,4 @@
   .layout .list { max-height: 320px; }
 }
 @media (max-width: 560px) { .cincin { width: 96px; right: 14px; top: 16px; } .cincin b { font-size: 1.2rem; } .cincin span { display: none; } .hero h2 { font-size: 1.5rem; max-width: calc(100% - 110px); } }
+.rsel { width: 100%; margin: 6px 0 12px; }

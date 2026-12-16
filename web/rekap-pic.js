@@ -65,8 +65,10 @@ function ringkas() {
 function grafikTop() {
   const pics = kelompokPic().map(g => g.pic);
   const kurang = p => lokasi.filter(l => pegang(l, p)).reduce((n, l) => n + l.kurang, 0);
-  $("#rchips").innerHTML = [["", "Semua PIC", kurang("")], ...pics.map(p => [p, p, kurang(p)])]
-    .map(([v, n, k]) => `<button class="rchip ${fPic === v ? "on" : ""}" data-p="${aman(v)}" aria-pressed="${fPic === v}">${aman(n)} <small>${angka(k)}</small></button>`).join("");
+  const h = [["", "Semua PIC", kurang("")], ...pics.map(p => [p, p, kurang(p)])]
+    .map(([v, n, k]) => `<option value="${aman(v)}" ${fPic === v ? "selected" : ""}>${aman(n)} (${angka(k)} belum mengisi)</option>`).join("");
+  $("#rchips").innerHTML = h;
+  $("#rchips").value = fPic;
   const top = lokasi.filter(l => pegang(l, fPic) && l.kurang > 0).sort((a, b) => b.kurang - a.kurang || a.nama.localeCompare(b.nama, "id")).slice(0, 5);
   if (!top.length) { $("#top").innerHTML = '<div class="kosong">Semua anggota di sini sudah mengisi.</div>'; return; }
   const mx = top[0].kurang;
@@ -143,13 +145,14 @@ async function muat() {
 
 const setPic = p => { fPic = fPic === p ? "" : p; gambar(); };
 document.addEventListener("click", e => {
-  const c = e.target.closest("#rchips .rchip, #picBar .picrow"); if (c) return setPic(c.dataset.p);
+  const c = e.target.closest("#picBar .picrow"); if (c) return setPic(c.dataset.p);
   const s = e.target.closest("#chips .rchip"); if (s) { status = s.dataset.s; return daftar(); }
   const k = e.target.closest("#top .toprow, #daftar .item");
   if (k) { pilih = Number(k.dataset.k); fPic = fPic; status = "semua"; $("#cari").value = ""; daftar();
     if (k.closest("#top")) $("#daftar").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 $("#cari").addEventListener("input", daftar);
+$("#rchips").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#fPic").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#keluar").addEventListener("click", async () => { await keluar(); location.replace("index.html"); });
 
