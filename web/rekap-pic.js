@@ -149,7 +149,7 @@ async function muatNama(l) {
   if (pilih !== l.id) return;
   const sudah = cacheNama.get(l.id).filter(i => !i.uji);
   const per = new Map();
-  for (const i of sudah) per.set(i.bagian, [...(per.get(i.bagian) || []), i.nama]);
+  for (const i of sudah) per.set(i.bagian, [...(per.get(i.bagian) || []), [i.nama, [i.jabatan, i.penempatan].filter(Boolean).join(" ")].filter(Boolean).join(" — ")]);
   kotak.innerHTML = sudah.length
     ? [...per].map(([bg, nm]) => `<div class="pengisi"><b>${aman(bg)}</b> <small>${nm.length} orang</small><div>${nm.map(n => `<span class="nama-chip">${aman(n)}</span>`).join("")}</div></div>`).join("")
     : '<p class="sub">Belum ada yang mengisi.</p>';
