@@ -225,3 +225,16 @@ async function mulai() {
   tampil();
 }
 mulai();
+
+// Isian teks bebas otomatis berhuruf kapital agar mudah dibaca (email dan nomor tidak diubah).
+const KOLOM_KAPITAL = ["nama", "tempat_lahir", "alamat", "ibu", "bank", "pemilik"];
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (!KOLOM_KAPITAL.includes(el.name) || !("value" in el)) return;
+  const besar = el.value.toUpperCase();
+  if (besar === el.value) return;
+  const a = el.selectionStart, b = el.selectionEnd;
+  el.value = besar;
+  try { el.setSelectionRange(a, b); } catch {}
+});
+for (const el of document.querySelectorAll(KOLOM_KAPITAL.map(n => `[name="${n}"]`).join(","))) el.style.textTransform = "uppercase";
