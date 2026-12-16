@@ -5,100 +5,134 @@ const aman = t => String(t).replace(/[&<>"']/g, c =>
 const angka = n => n.toLocaleString("id-ID");
 const TANPA = "Belum ada PIC";
 
-// Status satu lokasi: lengkap = semua anggota sudah mengisi, progres = sebagian, kosong = belum ada yang mengisi.
+// Tahap satu lokasi: lengkap = semua anggota sudah mengisi, progres = sebagian, kosong = belum ada yang mengisi.
 const TAHAP = [
-  ["lengkap", "Sudah lengkap", "#3ddc97"],
-  ["progres", "Masih progres", "#ffc857"],
-  ["kosong", "Belum mengisi", "#ff6b7a"],
+  ["lengkap", "Sudah lengkap", "#3ddc97", "semua anggotanya sudah mengisi"],
+  ["progres", "Masih progres", "#ffc857", "sebagian anggota sudah mengisi"],
+  ["kosong", "Belum mengisi", "#ff6b7a", "belum ada satu pun yang mengisi"],
 ];
-const warna = Object.fromEntries(TAHAP.map(([k, , c]) => [k, c]));
-const nama = Object.fromEntries(TAHAP.map(([k, n]) => [k, n]));
+const WARNA = Object.fromEntries(TAHAP.map(t => [t[0], t[2]]));
+const NAMA = Object.fromEntries(TAHAP.map(t => [t[0], t[1]]));
+const URUT = { kosong: 0, progres: 1, lengkap: 2 };
 const tahap = (isi, target) => isi >= target ? "lengkap" : isi === 0 ? "kosong" : "progres";
 
-let data = [];
-const buka = new Set(); // PIC yang daftar lokasinya sedang dibuka
+let lokasi = [];   // lokasi aktif yang punya anggota, sudah dihitung
+let fPic = "";     // "" = semua PIC
+let status = "semua";
+let pilih = null;  // id lokasi terpilih
 
-function kelompok() {
-  const peta = new Map();
-  for (const l of data.filter(x => x.aktif)) {
+function siapkan(data) {
+  lokasi = data.filter(l => l.aktif).map(l => {
     const target = l.bagian.reduce((n, b) => n + b.jumlah, 0);
-    if (target <= 0) continue;
     const isi = Math.min(l.terisi, target);
-    const per = new Map();
-    for (const b of l.bagian) per.set(b.pic || TANPA, [...(per.get(b.pic || TANPA) || []), b.bagian]);
-    for (const [pic, bagian] of per) {
-      if (!peta.has(pic)) peta.set(pic, { pic, lokasi: [], lengkap: 0, progres: 0, kosong: 0 });
-      const g = peta.get(pic), t = tahap(isi, target);
-      g[t]++;
-      g.lokasi.push({ nama: l.nama, bagian, isi, target, t, persen: Math.round(100 * isi / target) });
-    }
+    const pic = [...new Set(l.bagian.map(b => b.pic || TANPA))].sort((a, b) => (a === TANPA) - (b === TANPA) || a.localeCompare(b, "id"));
+    return { id: l.id, nama: l.nama, bagian: l.bagian, target, isi, kurang: target - isi, pic,
+      t: target ? tahap(isi, target) : "kosong", persen: target ? Math.round(100 * isi / target) : 0 };
+  }).filter(l => l.target > 0);
+}
+const pegang = (l, p) => !p || l.pic.includes(p);
+const picDari = l => l.pic.join(", ");
+
+function kelompokPic() {
+  const peta = new Map();
+  for (const l of lokasi) for (const p of l.pic) {
+    if (!peta.has(p)) peta.set(p, { pic: p, n: 0, lengkap: 0, progres: 0, kosong: 0 });
+    const g = peta.get(p); g.n++; g[l.t]++;
   }
   return [...peta.values()].sort((a, b) => (a.pic === TANPA) - (b.pic === TANPA) ||
-    (b.lokasi.length - b.lengkap) - (a.lokasi.length - a.lengkap) || a.pic.localeCompare(b.pic, "id"));
+    (b.n - b.lengkap) - (a.n - a.lengkap) || a.pic.localeCompare(b.pic, "id"));
 }
 
-function gambar() {
-  const q = $("#cari").value.trim().toLowerCase();
-  const st = $("#status").value;
-  const semua = kelompok();
-  const lok = semua.filter(g => g.pic !== TANPA);
-  const total = new Set(data.filter(l => l.aktif && l.bagian.some(b => b.jumlah > 0)).map(l => l.id)).size;
-  // ringkasan per lokasi (tanpa dihitung ganda untuk lokasi yang dipegang beberapa PIC)
-  const per = { lengkap: 0, progres: 0, kosong: 0 };
-  let sudah = 0, target = 0;
-  for (const l of data.filter(x => x.aktif)) {
-    const t = l.bagian.reduce((n, b) => n + b.jumlah, 0);
-    if (t <= 0) continue;
-    const i = Math.min(l.terisi, t);
-    per[tahap(i, t)]++; sudah += i; target += t;
-  }
-  const tanpa = semua.find(g => g.pic === TANPA);
-  $("#ringkas").innerHTML = [
-    [lok.length, "PIC memegang lokasi"], [total, "Lokasi dipantau"],
-    [per.lengkap, "Lokasi sudah lengkap"], [per.progres, "Lokasi masih progres"],
-    [per.kosong, "Lokasi belum mengisi"], [tanpa ? tanpa.lokasi.length : 0, "Lokasi belum ada PIC"],
-    [target ? Math.round(100 * sudah / target) + "%" : "0%", `Anggota sudah mengisi (${angka(sudah)} dari ${angka(target)})`],
-  ].map(([n, t]) => `<div class="angka"><b>${typeof n === "number" ? angka(n) : n}</b><span>${t}</span></div>`).join("");
-  $("#legenda").innerHTML = TAHAP.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
-
-  const baris = semua.map(g => {
-    const cocokPic = !q || g.pic.toLowerCase().includes(q);
-    const l = g.lokasi.filter(x => (cocokPic || x.nama.toLowerCase().includes(q)) &&
-      (!st || (st === "belum" ? x.t !== "lengkap" : x.t === st)));
-    return { ...g, tampil: l };
-  }).filter(g => g.tampil.length);
-
-  $("#rekap").innerHTML = baris.map(g => {
-    const n = g.lokasi.length, belum = n - g.lengkap;
-    const buka_ = buka.has(g.pic) || Boolean(q || st);
-    return `<details class="pic" data-pic="${aman(g.pic)}" ${buka_ ? "open" : ""}>
-      <summary>
-        <div class="pn"><b>${aman(g.pic)}</b><small>${n} lokasi</small></div>
-        <div class="pm">
-          <div class="pb" role="img" aria-label="${g.lengkap} dari ${n} lokasi sudah lengkap">${TAHAP.map(([k, , c]) =>
-            g[k] ? `<i style="width:${(100 * g[k] / n).toFixed(2)}%;background:${c}"></i>` : "").join("")}</div>
-          <div class="pk"><b>${g.lengkap}</b> dari ${n} lokasi sudah lengkap (${Math.round(100 * g.lengkap / n)}%) ·
-            ${belum ? `<span class="kr">${belum} lokasi belum lengkap</span>` : '<span class="lg">semua sudah lengkap</span>'}</div>
-          <div class="pl">${TAHAP.map(([k, nm, c]) => `<span><i style="background:${c}"></i>${g[k]} ${nm.toLowerCase()}</span>`).join("")}</div>
-        </div>
-      </summary>
-      <ul class="lok">${[...g.tampil].sort((a, b) => ["kosong", "progres", "lengkap"].indexOf(a.t) - ["kosong", "progres", "lengkap"].indexOf(b.t) ||
-        a.persen - b.persen || a.nama.localeCompare(b.nama, "id")).map(x => `
-        <li>
-          <div class="ln"><b>${aman(x.nama)}</b><small>${x.bagian.map(aman).join(", ")}</small></div>
-          <div class="lb"><div class="bar"><i style="width:${x.persen}%;background:${warna[x.t]}"></i></div>
-            <span>${angka(x.isi)}/${angka(x.target)} · ${x.persen}%</span></div>
-          <span class="chip" style="--c:${warna[x.t]}">${nama[x.t]}</span>
-        </li>`).join("")}</ul>
-    </details>`;
-  }).join("") || "<p class='hasil'>Tidak ada data yang cocok.</p>";
+function ringkas() {
+  const T = lokasi.reduce((n, l) => n + l.target, 0), I = lokasi.reduce((n, l) => n + l.isi, 0), p = T ? 100 * I / T : 0;
+  const C = 2 * Math.PI * 44, per = Object.fromEntries(TAHAP.map(t => [t[0], lokasi.filter(l => l.t === t[0]).length]));
+  $("#cincin").innerHTML = `<svg viewBox="0 0 110 110" width="100%" height="100%" aria-hidden="true">
+    <defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0bd"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs>
+    <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="11"/>
+    <circle cx="55" cy="55" r="44" fill="none" stroke="url(#gr)" stroke-width="11" stroke-linecap="round"
+      stroke-dasharray="${(C * p / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/></svg>
+    <div class="t"><b>${p.toFixed(1).replace(".", ",")}%</b><span>sudah mengisi</span></div>`;
+  $("#besar").innerHTML = `${angka(I)} <span>dari ${angka(T)} anggota</span>`;
+  const tanpa = lokasi.filter(l => l.pic.includes(TANPA)).length;
+  $("#kpi").innerHTML = [
+    [lokasi.length, "Total lokasi", "yang dipantau pengisiannya", "#c3c9ec"],
+    ...TAHAP.map(([k, n, c, d]) => [per[k], n, d, c]),
+    [tanpa, "Belum ada PIC", "punya bagian tanpa PIC", "#ff9ad0"],
+  ].map(([a, b, d, c]) => `<div><b>${angka(a)}<u>lokasi</u></b><span><i style="background:${c}"></i>${b}</span><em>${d}</em></div>`).join("");
+  $("#info").textContent = `${angka(lokasi.length)} lokasi aktif dipantau · ${kelompokPic().filter(g => g.pic !== TANPA).length} PIC lapangan`;
 }
+
+function grafikTop() {
+  const pics = kelompokPic().map(g => g.pic);
+  const kurang = p => lokasi.filter(l => pegang(l, p)).reduce((n, l) => n + l.kurang, 0);
+  $("#rchips").innerHTML = [["", "Semua PIC", kurang("")], ...pics.map(p => [p, p, kurang(p)])]
+    .map(([v, n, k]) => `<button class="rchip ${fPic === v ? "on" : ""}" data-p="${aman(v)}" aria-pressed="${fPic === v}">${aman(n)} <small>${angka(k)}</small></button>`).join("");
+  const top = lokasi.filter(l => pegang(l, fPic) && l.kurang > 0).sort((a, b) => b.kurang - a.kurang || a.nama.localeCompare(b.nama, "id")).slice(0, 5);
+  if (!top.length) { $("#top").innerHTML = '<div class="kosong">Semua anggota di sini sudah mengisi.</div>'; return; }
+  const mx = top[0].kurang;
+  $("#top").innerHTML = `<div class="topbar-head"><span>Lokasi</span><span>Belum mengisi (orang)</span></div>` + top.map((l, i) =>
+    `<button class="toprow" data-k="${l.id}" title="Klik untuk membuka lokasi ini di daftar">
+      <span class="tn"><b>${i + 1}. ${aman(l.nama)}</b><small>${l.isi} dari ${l.target} sudah mengisi · ${aman(picDari(l))}</small></span>
+      <span class="tb"><i style="width:${Math.max(4, 100 * l.kurang / mx).toFixed(1)}%"></i><em>${l.kurang}</em></span></button>`).join("");
+}
+
+function grafikPic() {
+  $("#legenda").innerHTML = TAHAP.map(([, n, c, d]) => `<span title="${aman(d)}"><i style="background:${c}"></i>${n}</span>`).join("");
+  $("#picBar").innerHTML = kelompokPic().map(g => {
+    const belum = g.n - g.lengkap;
+    return `<button class="picrow ${fPic === g.pic ? "sel" : ""}" data-p="${aman(g.pic)}">
+      <div class="pn"><b>${aman(g.pic)}</b><small>${g.n} lokasi</small></div>
+      <div class="pb" role="img" aria-label="${g.lengkap} dari ${g.n} lokasi sudah lengkap">${TAHAP.map(([k, , c]) =>
+        g[k] ? `<i style="width:${(100 * g[k] / g.n).toFixed(2)}%;background:${c}"></i>` : "").join("")}</div>
+      <div class="pk"><b>${g.lengkap}</b> dari ${g.n} lokasi sudah lengkap (${Math.round(100 * g.lengkap / g.n)}%) · ${belum ? `<span class="kr">${belum} lokasi belum lengkap</span>` : '<span class="lg">semua sudah lengkap</span>'}</div>
+      <div class="pl">${TAHAP.map(([k, n, c]) => `<span><i style="background:${c}"></i>${g[k]} ${n.toLowerCase()}</span>`).join("")}</div></button>`;
+  }).join("") || '<div class="kosong">Belum ada data.</div>';
+}
+
+function tersaring() {
+  const q = $("#cari").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return lokasi.filter(l => pegang(l, fPic) && (status === "semua" || l.t === status) && q.every(w => l.nama.toLowerCase().includes(w)))
+    .sort((a, b) => q.length ? a.nama.localeCompare(b.nama, "id") : URUT[a.t] - URUT[b.t] || a.persen - b.persen || a.nama.localeCompare(b.nama, "id"));
+}
+
+function daftar() {
+  const pics = kelompokPic().map(g => g.pic);
+  $("#fPic").innerHTML = `<option value="">Semua PIC (${lokasi.length})</option>` + pics.map(p =>
+    `<option value="${aman(p)}" ${p === fPic ? "selected" : ""}>${aman(p)} (${lokasi.filter(l => pegang(l, p)).length})</option>`).join("");
+  const dasar = lokasi.filter(l => pegang(l, fPic)), n = s => s === "semua" ? dasar.length : dasar.filter(l => l.t === s).length;
+  $("#chips").innerHTML = [["semua", "Semua"], ["progres", "Progres"], ["kosong", "Belum mengisi"], ["lengkap", "Lengkap"]]
+    .map(([s, t]) => `<button class="rchip ${status === s ? "on" : ""}" data-s="${s}">${t} ${n(s)}</button>`).join("");
+  const f = tersaring();
+  if (!f.some(l => l.id === pilih)) pilih = f.length ? f[0].id : null;
+  $("#daftar").innerHTML = f.map(l => `<button class="item ${l.id === pilih ? "sel" : ""}" data-k="${l.id}">
+      <div class="nm">${aman(l.nama)}</div><div class="picn">PIC ${aman(picDari(l))}</div>
+      <div class="bar"><i style="width:${l.persen}%;background:${WARNA[l.t]}"></i></div>
+      <div class="mt"><span>${l.isi}/${l.target} · ${l.persen}%</span><span>${l.kurang > 0 ? "kurang " + l.kurang : "✓ lengkap"}</span></div></button>`).join("")
+    || '<div class="kosong">Lokasi tidak ditemukan.</div>';
+  detail();
+}
+
+function detail() {
+  const l = lokasi.find(x => x.id === pilih);
+  if (!l) { $("#detail").innerHTML = '<div class="kosong">Pilih lokasi di daftar untuk melihat rinciannya.</div>'; return; }
+  const ket = l.t === "lengkap" ? `<b>✓ Semua anggota sudah mengisi</b><div>${l.target} dari ${l.target} orang.</div>`
+    : l.t === "kosong" ? `<b>⚠ Belum ada yang mengisi</b><div>${l.target} anggota belum mengisi sama sekali.</div>`
+    : `<b>⚠ Kekurangan ${l.kurang} orang</b><div>${l.isi} dari ${l.target} anggota baru mengisi.</div>`;
+  $("#detail").innerHTML = `<h3>${aman(l.nama)}</h3><small class="sub">PIC: ${aman(picDari(l))}</small>
+    <div class="status-ket" style="--c:${WARNA[l.t]}">${ket}</div>
+    <div class="bar" style="height:9px"><i style="width:${l.persen}%;background:${WARNA[l.t]}"></i></div>
+    <table class="tabel" style="margin-top:14px"><thead><tr><th>Bagian kerja</th><th>PIC</th><th class="r">Anggota</th></tr></thead><tbody>${
+      l.bagian.map(b => `<tr><td>${aman(b.bagian)}</td><td>${aman(b.pic || TANPA)}</td><td class="r">${angka(b.jumlah)}</td></tr>`).join("")}</tbody></table>
+    <p class="sub" style="margin-top:10px">Jumlah yang sudah mengisi dihitung per lokasi, belum dipisah per bagian kerja.</p>`;
+}
+
+function gambar() { ringkas(); grafikTop(); grafikPic(); daftar(); }
 
 function pesan(t) { $("#pesan").textContent = t; $("#pesan").hidden = !t; }
 
 async function muat() {
   try {
-    data = await rpc("mf_daftar_lokasi");
+    siapkan(await rpc("mf_daftar_lokasi"));
     pesan("");
     gambar();
   } catch (e) {
@@ -107,12 +141,16 @@ async function muat() {
   }
 }
 
-$("#cari").addEventListener("input", gambar);
-$("#status").addEventListener("change", gambar);
-$("#rekap").addEventListener("toggle", e => {
-  const d = e.target; if (!d.dataset || d.dataset.pic === undefined) return;
-  d.open ? buka.add(d.dataset.pic) : buka.delete(d.dataset.pic);
-}, true);
+const setPic = p => { fPic = fPic === p ? "" : p; gambar(); };
+document.addEventListener("click", e => {
+  const c = e.target.closest("#rchips .rchip, #picBar .picrow"); if (c) return setPic(c.dataset.p);
+  const s = e.target.closest("#chips .rchip"); if (s) { status = s.dataset.s; return daftar(); }
+  const k = e.target.closest("#top .toprow, #daftar .item");
+  if (k) { pilih = Number(k.dataset.k); fPic = fPic; status = "semua"; $("#cari").value = ""; daftar();
+    if (k.closest("#top")) $("#daftar").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+$("#cari").addEventListener("input", daftar);
+$("#fPic").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#keluar").addEventListener("click", async () => { await keluar(); location.replace("index.html"); });
 
 if (sesi()) muat(); else location.replace("index.html");

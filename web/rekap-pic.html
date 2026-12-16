@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#1b365d">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="rekap-pic.css">
 </head>
 <body>
 <header class="atas">
@@ -21,28 +22,50 @@
   <button class="btn merah" id="keluar">Keluar</button>
 </header>
 
-<main>
+<main class="rp-main">
   <p class="catatan" id="pesan" role="alert" hidden></p>
-  <section class="ringkas" id="ringkas"></section>
+  <div class="rp-judul">
+    <h1>Rekap Daftar PIC Lapangan</h1>
+    <div class="sub" id="info">Memuat data…</div>
+  </div>
 
-  <section class="kartu">
-    <div class="judul">
-      <h2>Progres Pengisian per PIC</h2>
+  <section class="atas2">
+    <div class="hero kc">
+      <div>
+        <small>Pengisian data karyawan</small>
+        <h2>Pantau kelengkapan tiap lokasi dan PIC</h2>
+        <div><small>Anggota sudah mengisi dari total anggota</small><div class="besar" id="besar">-</div></div>
+      </div>
+      <div class="cincin" id="cincin"></div>
+      <div class="kpi" id="kpi"></div>
     </div>
-    <p class="hasil">Satu lokasi dihitung untuk setiap PIC yang memegang bagian kerja di lokasi itu. Hanya lokasi aktif yang dipantau.</p>
-    <div class="legenda" id="legenda"></div>
-    <div class="saring">
-      <input id="cari" type="search" placeholder="Cari PIC atau lokasi…" aria-label="Cari PIC atau lokasi">
-      <select id="status" aria-label="Saring status lokasi">
-        <option value="">Semua status</option>
-        <option value="belum">Belum lengkap (progres + belum mengisi)</option>
-        <option value="lengkap">Sudah lengkap</option>
-        <option value="progres">Masih progres</option>
-        <option value="kosong">Belum mengisi</option>
-      </select>
+    <div class="grafik kc">
+      <div class="ttl"><b>5 lokasi dengan anggota terbanyak yang belum mengisi</b></div>
+      <div class="rchips" id="rchips" role="group" aria-label="Saring menurut PIC"></div>
+      <div id="top"></div>
     </div>
-    <div id="rekap"></div>
   </section>
+
+  <div class="duo">
+    <section class="pcard kc">
+      <h3>Progres pengisian per PIC</h3>
+      <div class="sub">Jumlah lokasi tiap PIC lapangan menurut tahap pengisian. Klik PIC untuk menyaring daftar lokasi.</div>
+      <div class="legenda" id="legenda"></div>
+      <div class="scroll pic-scroll" id="picBar"></div>
+    </section>
+    <section class="pcard kc">
+      <div class="cari-bar">
+        <h3>Daftar lokasi</h3>
+        <input id="cari" type="search" placeholder="Cari lokasi, mis. BPS kabupaten" aria-label="Cari lokasi" autocomplete="off">
+        <select id="fPic" aria-label="Saring PIC"></select>
+      </div>
+      <div class="status-chips" id="chips"></div>
+      <div class="layout">
+        <div class="list scroll" id="daftar"></div>
+        <div class="detail" id="detail"></div>
+      </div>
+    </section>
+  </div>
 </main>
 
 <script src="api.js"></script>
