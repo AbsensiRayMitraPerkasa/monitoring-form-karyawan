@@ -66,22 +66,27 @@ function periksa(section) {
   return pesan;
 }
 
-function ringkas() {
-  const nilai = n => form.elements[n].value;
-  const baris = [["Lokasi", lokasi.nama], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []),["Nama lengkap", nilai("nama")], ["Tempat, tanggal lahir", nilai("tempat_lahir") + ", " + nilai("tgl_lahir").split("-").reverse().join("-")],
+// Daftar [judul, isi] untuk tabel periksa dan tampilan "data saya".
+function barisData(namaLokasi, nilai) {
+  return [["Lokasi", namaLokasi], ["Bagian kerja", nilai("bagian")], ...(nilai("divisi") ? [["Divisi produksi", nilai("divisi")]] : []), ...(nilai("kontrak") ? [["Masa kontrak", nilai("kontrak")]] : []), ["Nama lengkap", nilai("nama")], ["Tempat, tanggal lahir", [nilai("tempat_lahir"), nilai("tgl_lahir").split("-").reverse().join("-")].filter(Boolean).join(", ")],
     ["Jenis kelamin", nilai("kelamin")], ["Status pernikahan", nilai("nikah")], ["Agama", nilai("agama")],
     ["Alamat", nilai("alamat")], ["Nomor HP", nilai("hp")], ["Email", nilai("email")], ["NIK", nilai("nik")],
     ["Nomor KK", nilai("kk")], ["Nama ibu kandung", nilai("ibu")], ...(nilai("punyarek") === "Punya rekening"
       ? [["Bank", nilai("bank")], ["Nomor rekening", nilai("rekening")], ["Pemilik rekening", nilai("pemilik")]]
       : [["Rekening bank", "Belum punya"]]),
     ["Ukuran baju", nilai("baju")], ["Ukuran celana", nilai("celana")], ["Ukuran sepatu", nilai("sepatu")]];
-  const tabel = $("#ringkasan");
+}
+function isiTabel(tabel, baris) {
   tabel.textContent = "";
   for (const [a, b] of baris) {
     const tr = tabel.insertRow();
     tr.insertCell().textContent = a;
-    tr.insertCell().textContent = b;
+    tr.insertCell().textContent = b || "Belum diisi";
   }
+}
+
+function ringkas() {
+  isiTabel($("#ringkasan"), barisData(lokasi.nama, n => form.elements[n].value));
   $("#pratinjau").textContent = "";
   for (const [kunci, judul] of [["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"], ["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
     if (!foto[kunci]) continue;
@@ -132,7 +137,7 @@ form.addEventListener("submit", async e => {
   const pesan = periksa(bagianHal[hal]);
   if (pesan) { $("#galat").textContent = pesan; return; }
   if (hal < bagianHal.length - 1) {
-    if (bagianHal[hal].contains(form.elements.nik)) {
+    if (!ubahToken && bagianHal[hal].contains(form.elements.nik)) {
       memeriksa = true;
       const ganda = await nikTerpakai();
       memeriksa = false;
@@ -144,7 +149,12 @@ form.addEventListener("submit", async e => {
   $("#lanjut").disabled = true;
   let folder;
   try {
-    folder = await rpc("mf_kirim_isian", { p_kode: kode, p_data: data });
+    if (ubahToken) folder = await rpc("mf_ubah_isian_saya", { p_token: ubahToken, p_data: data });
+    else {
+      const token = bacaSimpan()?.token || buatToken();
+      tulisSimpan({ token }); // disimpan dulu: bila jawaban server hilang, data tetap bisa dibuka
+      folder = await rpc("mf_kirim_isian", { p_kode: kode, p_data: { ...data, token } });
+    }
   } catch (err) {
     $("#galat").textContent = err.message;
     $("#lanjut").disabled = false;
@@ -166,7 +176,7 @@ async function unggahSemua(folder) {
   for (const [jenis, blob] of Object.entries(foto)) {
     let ok = false;
     for (let coba = 0; coba < 3 && !ok; coba++) {
-      try { await unggahBerkas(folder, jenis, blob); ok = true; } catch (e) { if (e.status === 400 || e.status === 403) break; }
+      try { await unggahBerkas(folder, ubahToken ? `${jenis}-${Date.now()}` : jenis, blob); ok = true; } catch (e) { if (e.status === 400 || e.status === 403) break; }
     }
     if (!ok) gagal.push(NAMA_BERKAS[jenis]);
   }
@@ -203,23 +213,89 @@ form.addEventListener("change", e => {
   if (!perlu) pilih.value = "";
 });
 
+// ---------- Satu HP satu orang ----------
+// HP ini menyimpan token acak miliknya dan salinan datanya (localStorage).
+const SIMPAN = "mf-isian";
+let ubahToken = null; // terisi saat mode Edit data
+const bacaSimpan = () => { try { return JSON.parse(localStorage.getItem(SIMPAN)); } catch { return null; } };
+const tulisSimpan = s => { try { localStorage.setItem(SIMPAN, JSON.stringify(s)); } catch {} };
+const buatToken = () => "10000000-1000-4000-8000-100000000000".replace(/[018]/g,
+  c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const lengkapi = d => ({ ...d, punyarek: d.bank ? "Punya rekening" : "Belum punya rekening" });
+
+function tampilSaya(token, saya, tersambung) {
+  const d = lengkapi(saya.data);
+  $("#namaLokasi").textContent = saya.lokasi;
+  isiTabel($("#dataSaya"), barisData(saya.lokasi, n => d[n] ?? ""));
+  isiTabel($("#berkasSaya"), JENIS_BERKAS.map(([j, label]) => [label, saya.berkas.includes(j) ? "Sudah diunggah" : "Belum diunggah"]));
+  $("#luring").hidden = tersambung;
+  $("#ubahData").hidden = !tersambung;
+  $("#ubahData").onclick = () => mulaiUbah(token, saya);
+  $("#saya").hidden = false;
+}
+
+function mulaiUbah(token, saya) {
+  ubahToken = token;
+  lokasi = { nama: saya.lokasi, divisi: saya.divisi_pilihan };
+  const d = lengkapi(saya.data);
+  siapkanDivisi();
+  // Urutan penting: pilihan bagian dan rekening memunculkan isian lanjutannya.
+  for (const n of ["bagian", "kontrak", "kelamin", "nikah", "agama", "punyarek", "baju", "celana", "sepatu"]) {
+    const r = $$(`input[name="${n}"]`, form).find(x => x.value === d[n]);
+    if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  for (const n of ["divisi", "nama", "tempat_lahir", "tgl_lahir", "alamat", "hp", "email", "nik", "kk", "ibu", "bank", "rekening", "pemilik"]) {
+    form.elements[n].value = d[n] ?? "";
+  }
+  form.elements.nik.readOnly = true;
+  $("#nikTetap").hidden = false;
+  for (const input of $$('input[type="file"]', form)) {
+    input.required = false;
+    input.insertAdjacentHTML("afterend", `<small class="sub">${saya.berkas.includes(input.name)
+      ? "Sudah diunggah. Pilih file hanya bila ingin mengganti." : "Belum diunggah."}</small>`);
+  }
+  $("#saya").hidden = true;
+  $("#batalUbah").hidden = false;
+  mulaiForm();
+}
+
+function siapkanDivisi() {
+  divisi = lokasi.divisi;
+  const pilih = form.elements.divisi;
+  if (!divisi || pilih.options.length) return;
+  pilih.add(new Option("Pilih divisi…", ""));
+  divisi.forEach(d => pilih.add(new Option(d, d)));
+}
+
+function mulaiForm() {
+  $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
+  form.hidden = false;
+  tampil();
+}
+
+$("#batalUbah").addEventListener("click", () => location.reload());
+$("#lihatSaya").addEventListener("click", () => location.reload());
+
 async function mulai() {
+  const simpan = bacaSimpan();
+  if (simpan?.token) {
+    try {
+      const saya = await rpc("mf_isian_saya", { p_token: simpan.token });
+      if (saya) { tulisSimpan({ token: simpan.token, saya }); return tampilSaya(simpan.token, saya, true); }
+      localStorage.removeItem(SIMPAN); // isiannya sudah dihapus admin
+    } catch {
+      if (simpan.saya) return tampilSaya(simpan.token, simpan.saya, false);
+    }
+  }
   try {
     lokasi = kode ? await kirim("/rest/v1/rpc/mf_form", { p_kode: kode }) : null;
   } catch (e) {
     $("#takAda").textContent = e.message;
   }
   if (!lokasi) { $("#takAda").hidden = false; return; }
-  divisi = lokasi.divisi;
-  if (divisi) {
-    const pilih = form.elements.divisi;
-    pilih.add(new Option("Pilih divisi…", ""));
-    divisi.forEach(d => pilih.add(new Option(d, d)));
-  }
   $("#namaLokasi").textContent = lokasi.nama;
-  $("#langkah").innerHTML = "<i></i>".repeat(bagianHal.length);
-  form.hidden = false;
-  tampil();
+  siapkanDivisi();
+  mulaiForm();
 }
 mulai();
 

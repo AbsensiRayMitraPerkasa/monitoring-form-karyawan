@@ -46,14 +46,21 @@ async function panggilBerkas(metode, jalur, isi, tipe, tambahan = {}) {
 const unggahBerkas = (folder, jenis, blob, timpa = false) =>
   panggilBerkas("POST", `/object/${BUCKET}/${folder}/${jenis}.${ekstensi(blob)}`, blob, blob.type,
     timpa ? { "x-upsert": "true" } : {});
-// Daftar berkas satu folder: { jenis: namaFile }
-async function daftarBerkas(folder) {
+// Berkas pengganti dari karyawan bernama <jenis>-<waktu>; yang berlaku adalah yang terbaru.
+const jenisDari = nama => nama.replace(/(-\d{13})?\.[^.]+$/, "");
+const waktuDari = nama => Number(nama.match(/-(\d{13})\./)?.[1] || 0);
+async function namaBerkas(folder) {
   const r = await panggilBerkas("POST", `/object/list/${BUCKET}`, JSON.stringify({ prefix: folder, limit: 100 }), "application/json");
-  return Object.fromEntries((r || []).filter(x => x.name).map(x => [x.name.replace(/\.[^.]+$/, ""), x.name]));
+  return (r || []).map(x => x.name).filter(Boolean).sort((a, b) => waktuDari(a) - waktuDari(b));
 }
+// Daftar berkas satu folder: { jenis: namaFile terbaru }
+const daftarBerkas = async folder => Object.fromEntries((await namaBerkas(folder)).map(n => [jenisDari(n), n]));
 async function tautanBerkas(folder, nama) {
   const r = await panggilBerkas("POST", `/object/sign/${BUCKET}/${folder}/${nama}`, JSON.stringify({ expiresIn: 600 }), "application/json");
   return SUPABASE_URL + "/storage/v1" + r.signedURL;
 }
-const hapusBerkas = (folder, nama) =>
-  panggilBerkas("DELETE", `/object/${BUCKET}`, JSON.stringify({ prefixes: [`${folder}/${nama}`] }), "application/json");
+// Menghapus semua versi dari jenis berkas itu.
+async function hapusBerkas(folder, nama) {
+  const prefixes = (await namaBerkas(folder)).filter(n => jenisDari(n) === jenisDari(nama)).map(n => `${folder}/${n}`);
+  return panggilBerkas("DELETE", `/object/${BUCKET}`, JSON.stringify({ prefixes }), "application/json");
+}

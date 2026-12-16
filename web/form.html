@@ -18,6 +18,17 @@
   </header>
   <p class="kartu" id="takAda" hidden>Link form ini tidak berlaku. Minta link yang benar ke admin.</p>
 
+  <div class="kartu" id="saya" hidden>
+    <h2>Data Anda sudah tersimpan</h2>
+    <p class="galat" id="luring" hidden>Sedang tidak tersambung. Ini salinan yang tersimpan di HP; sambungkan internet untuk mengubah.</p>
+    <table id="dataSaya"></table>
+    <h2>Foto dan dokumen</h2>
+    <table id="berkasSaya"></table>
+    <div class="kaki"><button type="button" class="btn utama" id="ubahData">Edit data</button></div>
+  </div>
+
+  <p class="sub" id="batalUbah" hidden>Sedang mengubah data. <button type="button" class="tautan">Batal</button></p>
+
   <form id="isian" novalidate hidden>
     <div class="langkah" id="langkah" aria-hidden="true"></div>
 
@@ -28,7 +39,7 @@
           <li>Tulis nama lengkap sesuai KTP.</li>
           <li>Siapkan foto KTP, foto Kartu Keluarga, dan pas foto.</li>
           <li>Lihat tabel ukuran dulu, lalu pilih ukuran sesuai badan Anda yang sebenarnya.</li>
-          <li>Data yang dikirim dianggap <strong>final</strong>. Form hanya diisi <strong>satu kali</strong> per orang; kalau ada kesalahan, hubungi admin.</li>
+          <li><strong>Satu HP hanya untuk satu orang.</strong> Isi dari HP Anda sendiri. Setelah terkirim, data bisa diperbaiki lewat <strong>Edit data</strong> di HP ini (NIK tidak bisa diubah).</li>
         </ol>
       </div>
       <div class="info seragam">
@@ -55,6 +66,7 @@
         data-pola="^[^@\s]+@[^@\s]+\.[^@\s]+$" data-pesan="Format email belum benar."></label>
       <label>NIK (nomor KTP) <input name="nik" inputmode="numeric" required
         data-angka data-pola="^\d{16}$" data-pesan="NIK harus 16 angka."></label>
+      <p class="sub" id="nikTetap" hidden>NIK tidak bisa diubah. Kalau salah, hubungi admin.</p>
       <label>Nomor Kartu Keluarga <input name="kk" inputmode="numeric" required
         data-angka data-pola="^\d{16}$" data-pesan="Nomor KK harus 16 angka."></label>
       <label>Nama ibu kandung <input name="ibu" required></label>
@@ -114,7 +126,7 @@
       <table id="ringkasan"></table>
       <div id="pratinjau"></div>
       <label class="setuju"><input type="checkbox" name="final" required>
-        <span>Saya sudah memeriksa data di atas dan benar. Saya mengerti data ini <b>final</b> dan form tidak bisa diisi ulang.</span></label>
+        <span>Saya sudah memeriksa data di atas dan benar. HP ini saya pakai hanya untuk data saya sendiri.</span></label>
     </section>
 
     <p class="galat" role="alert" id="galat"></p>
@@ -128,6 +140,7 @@
     <h2>Selesai</h2>
     <p>Data dan berkas Anda sudah tersimpan. Terima kasih.</p>
     <p class="galat" id="gagalBerkas" hidden>Data tersimpan, tetapi berkas ini gagal diunggah: <b></b>. Mohon hubungi admin untuk mengirimkannya.</p>
+    <button type="button" class="btn utama" id="lihatSaya">Lihat data saya</button>
   </div>
 </main>
 <dialog id="zoom"><img alt="Gambar diperbesar"><button class="btn">Tutup</button></dialog>
