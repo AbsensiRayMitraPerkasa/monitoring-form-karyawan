@@ -212,7 +212,7 @@ function bukaIngat(pic) {
     <textarea id="isiPesan" rows="12">${aman(teks)}</textarea>
     <p class="galat" id="galatIngat" role="alert"></p>
     <div class="kaki">
-      <a class="btn" id="bukaWa" target="_blank" rel="noopener">Buka WhatsApp</a>
+      <a class="btn" id="bukaWa" target="_blank" rel="noopener">Kirim WhatsApp</a>
       <button type="button" class="btn" id="salinPesan">Salin pesan</button>
       <button type="button" class="btn" id="tutupIngat">Tutup</button>
     </div></div>`;
@@ -220,14 +220,31 @@ function bukaIngat(pic) {
   aturWa();
   if (!$("#dialog").open) $("#dialog").showModal();
 }
+// Nomor diambil dari kotak isian; 08… diubah menjadi 628… seperti di database.
+const nomorWa = () => $("#hpPic").value.replace(/\D/g, "").replace(/^0/, "62");
 const aturWa = () => {
-  const hp = hpPic[$("#dialog").dataset.pic] || "";
+  const hp = nomorWa();
   $("#bukaWa").href = `https://wa.me/${hp}?text=${encodeURIComponent($("#isiPesan").value)}`;
 };
 
 const setPic = p => { fPic = fPic === p ? "" : p; gambar(); };
 document.addEventListener("click", async e => {
   const ing = e.target.closest("[data-ingat]"); if (ing) { e.stopPropagation(); return bukaIngat(ing.dataset.ingat); }
+  if (e.target.id === "bukaWa") {
+    // Tautannya dibiarkan terbuka sendiri (tidak diblokir browser); nomor baru disimpan sambil jalan.
+    const pic = $("#dialog").dataset.pic, hp = nomorWa();
+    if (!/^62\d{8,13}$/.test(hp)) {
+      e.preventDefault();
+      $("#galatIngat").textContent = "Isi nomor WhatsApp PIC dulu.";
+      return $("#hpPic").focus();
+    }
+    $("#galatIngat").textContent = "";
+    if (hp !== hpPic[pic]) {
+      try { await rpc("mf_atur_hp_pic", { p_nama: pic, p_hp: hp }); hpPic[pic] = hp; }
+      catch (err) { $("#galatIngat").textContent = "Nomor belum tersimpan: " + err.message; }
+    }
+    return;
+  }
   if (e.target.id === "tutupIngat") return $("#dialog").close();
   if (e.target.id === "salinPesan") {
     try { await navigator.clipboard.writeText($("#isiPesan").value); $("#galatIngat").textContent = ""; e.target.textContent = "Tersalin ✓"; }
@@ -247,7 +264,7 @@ document.addEventListener("click", async e => {
     if (k.closest("#top")) $("#daftar").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 $("#cari").addEventListener("input", daftar);
-document.addEventListener("input", e => { if (e.target.id === "isiPesan") aturWa(); });
+document.addEventListener("input", e => { if (e.target.id === "isiPesan" || e.target.id === "hpPic") aturWa(); });
 $("#rchips").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#fPic").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#keluar").addEventListener("click", async () => { await keluar(); location.replace("index.html"); });
