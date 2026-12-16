@@ -26,8 +26,8 @@ const KOLOM = [
   ["rekening", "Nomor rekening"],
   ["pemilik", "Pemilik rekening"],
   ["baju", "Ukuran baju", ["S", "M", "L", "XL", "XXL", "L4", "L5", "L6", "L7"]],
-  ["celana", "Ukuran celana", ["30", "32", "34", "36", "38", "40", "42", "44"]],
-  ["sepatu", "Ukuran sepatu", ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47"]],
+  ["celana", "Ukuran celana", ["30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50"]],
+  ["sepatu", "Ukuran sepatu", ["37", "38", "39", "40", "41", "42", "43", "44", "45"]],
 ];
 const BOLEH_KOSONG = ["divisi", "kontrak", "bank", "rekening", "pemilik"];
 const BAGIAN = KOLOM[0][2];
@@ -168,6 +168,7 @@ document.addEventListener("click", e => {
   else if (aksi === "pkwt") formPkwt();
   else if (aksi === "edit") formIsian(i);
   else if (aksi === "tutup") dialog.close();
+  else if (["tebal", "butir", "tabel"].includes(aksi)) alatTulis(aksi, tombol.closest(".kolomAtur").querySelector("textarea"));
   else if (aksi === "hapus") buka(`
     <div data-id="${i.id}">
       <h3>Hapus isian?</h3>
@@ -185,18 +186,32 @@ document.addEventListener("click", e => {
 // [kunci, label, jumlah baris] — baris 1 berarti isian pendek.
 const ATUR_KLIEN = [
   ["klien", "Nama klien / tempat kerja", 1], ["jabatan", "Jabatan", 1], ["kode", "Kode nomor surat", 1],
-  ["gaji", "Gaji pokok (mis. Rp 2.500.000 per bulan)", 1], ["tempat_ttd", "Tempat tanda tangan", 1],
-  ["ruang_lingkup", "Ruang lingkup pekerjaan", 6], ["evaluasi", "Perpanjangan dan evaluasi", 4],
-  ["tata_tertib", "Tata tertib", 6], ["tunjangan", "Tunjangan", 3], ["thr", "THR, kompensasi, BPJS, pembayaran", 5],
-  ["jam_kerja", "Hari dan jam kerja", 4], ["seragam", "Seragam", 2],
+  ["gaji", "Gaji pokok (boleh kosong; mis. Rp 2.500.000 per bulan atau UMK Kota Semarang)", 1],
+  ["tempat_ttd", "Tempat tanda tangan", 1],
 ];
+// Isi tiap pasal, berurutan seperti di surat. Pasal yang isinya kosong dilewati dan nomor menyesuaikan.
+const ATUR_PASAL = [
+  ["umum", "Pasal 1 — Ketentuan umum", 6], ["penugasan", "Pasal 2 — Penugasan dan penempatan", 4],
+  ["ruang_lingkup", "Pasal 3 — Ruang lingkup pekerjaan", 8],
+  ["evaluasi", "Pasal 4 — Jangka waktu: perpanjangan dan evaluasi (tanggal mulai-selesai terisi otomatis)", 4],
+  ["tata_tertib", "Pasal 5 — Tata tertib dan disiplin kerja", 8], ["sanksi", "Pasal 6 — Sanksi", 12],
+  ["phk", "Pasal 7 — Pemutusan hubungan kerja", 12], ["tunjangan", "Pasal 8 — Tunjangan lain (boleh kosong)", 3],
+  ["thr", "Pasal 8 — THR, BPJS, tanggal dan cara pembayaran", 5], ["jam_kerja", "Pasal 9 — Waktu kerja", 6],
+  ["seragam", "Pasal 10 — Pakaian dinas", 3], ["penutup", "Pasal 11 — Penutup", 8],
+];
+// Judul pasal bawaan boleh diganti; kolom dibuat dari daftar ini.
+const ATUR_JUDUL = [["umum", "Ketentuan umum"], ["penugasan", "Penugasan dan penempatan"], ["ruang_lingkup", "Ruang lingkup pekerjaan"],
+  ["jangka", "Jangka waktu"], ["tata_tertib", "Tata tertib dan disiplin kerja"], ["sanksi", "Ketentuan pemberian sanksi"],
+  ["phk", "Pemutusan hubungan kerja"], ["upah", "Pengupahan / gaji"], ["jam_kerja", "Waktu kerja"],
+  ["seragam", "Pakaian dinas"], ["penutup", "Penutup"]].map(([k, v]) => ["judul_" + k, "Judul pasal: " + v + " (kosong = bawaan)", 1]);
 const ATUR_TETAP = [
-  ["umum", "Ketentuan umum", 6], ["penugasan", "Penugasan dan penempatan", 5], ["sanksi", "Sanksi", 10],
-  ["phk", "Pemutusan hubungan kerja", 10], ["penutup", "Penutup", 8], ["penanda_nama", "Nama penanda tangan perusahaan", 1],
-  ["penanda_jabatan", "Jabatan penanda tangan", 1], ["alamat_perusahaan", "Alamat perusahaan", 1],
-  ["jenis_usaha", "Jenis usaha", 1], ["kontak", "Alamat dan kontak di kop surat", 4],
+  ["pembuka", "Kalimat pembuka surat (kosong = bawaan; pakai {HARI} {TANGGAL} {BULAN} {TAHUN})", 2],
+  ["sepakat", "Kalimat sebelum Pasal 1 (kosong = bawaan; pakai {JABATAN} {KLIEN})", 2],
+  ["penanda_nama", "Nama penanda tangan perusahaan", 1], ["penanda_jabatan", "Jabatan penanda tangan", 1],
+  ["alamat_perusahaan", "Alamat perusahaan", 1], ["jenis_usaha", "Jenis usaha", 1], ["kontak", "Alamat dan kontak di kaki surat", 4],
 ];
-const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"], ["kode", "kode nomor"], ["gaji", "gaji pokok"],
+const SEMUA_ATUR = [...ATUR_KLIEN, ...ATUR_PASAL, ...ATUR_JUDUL, ...ATUR_TETAP];
+const WAJIB_PKWT = [["klien", "nama klien"], ["jabatan", "jabatan"], ["kode", "kode nomor"],
   ["tempat_ttd", "tempat tanda tangan"], ["ruang_lingkup", "ruang lingkup"], ["jam_kerja", "jam kerja"]];
 
 const sudahDiatur = bagian => diatur.some(t => t.lokasi_id === idLokasi && t.bagian === bagian);
@@ -219,9 +234,13 @@ async function ambilAturan(bagian, lokasi = idLokasi) {
   return isi;
 }
 
-const kolomAturan = (isi, [kunci, label, baris]) => `<label>${label} ${baris === 1
-  ? `<input name="${kunci}" value="${aman(isi[kunci])}">`
-  : `<textarea name="${kunci}" rows="${baris}">${aman(isi[kunci])}</textarea>`}</label>`;
+const kolomAturan = (isi, [kunci, label, baris]) => baris === 1
+  ? `<label>${label} <input name="${kunci}" value="${aman(isi[kunci])}"></label>`
+  : `<div class="kolomAtur"><div class="alat" aria-label="Alat tulis">
+       <button type="button" class="btn kecil" data-aksi="tebal" title="Cetak tebal teks yang disorot"><b>B</b></button>
+       <button type="button" class="btn kecil" data-aksi="butir" title="Tambah butir bernomor">+ Butir</button>
+       <button type="button" class="btn kecil" data-aksi="tabel" title="Tambah tabel">+ Tabel</button></div>
+     <label>${label} <textarea name="${kunci}" rows="${baris}">${aman(isi[kunci])}</textarea></label></div>`;
 
 async function formAturan(bagian) {
   let isi;
@@ -230,11 +249,19 @@ async function formAturan(bagian) {
   buka(`
     <form id="formAturan" data-bagian="${aman(bagian)}">
       <h3>Aturan PKWT — ${aman(bagian)}</h3>
-      ${lain.length ? `<label>Salin isi dari <select id="salinDari"><option value="">—</option>${lain.map(t =>
-        `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
-      <p class="sub">Awali baris dengan "- " untuk butir bernomor, dua spasi lalu "- " untuk butir huruf. {KLIEN} dan {JABATAN} terisi otomatis.</p>
+      <div class="kolom">
+        <label>Isi awal dari templat bagian kerja <select id="templat"><option value="">—</option>${BAGIAN.map(b =>
+          `<option>${aman(b)}</option>`).join("")}</select></label>
+        ${lain.length ? `<label>Salin dari lokasi lain <select id="salinDari"><option value="">—</option>${lain.map(t =>
+          `<option value="${diatur.indexOf(t)}">${aman(t.lokasi)} — ${aman(t.bagian)}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <p class="sub">Awali baris dengan "- " untuk butir bernomor, dua spasi lalu "- " untuk butir huruf, dan "| a | b |" untuk tabel (baris pertama jadi judul kolom).
+        Cetak tebal: apit dengan **dua bintang**, atau sorot teks lalu klik <b>B</b>. {KLIEN}, {JABATAN}, {GAJI}, {MULAI}, {SELESAI} terisi otomatis.
+        Isi templat atau salinan hanya mengisi form; baru tersimpan setelah Simpan.</p>
       <div class="atur">${ATUR_KLIEN.map(k => kolomAturan(isi, k)).join("")}
-        <details><summary>Pasal tetap (jarang diubah)</summary>${ATUR_TETAP.map(k => kolomAturan(isi, k)).join("")}</details>
+        ${ATUR_PASAL.map(k => kolomAturan(isi, k)).join("")}
+        <details><summary>Judul pasal (jarang diubah)</summary>${ATUR_JUDUL.map(k => kolomAturan(isi, k)).join("")}</details>
+        <details><summary>Surat dan perusahaan (jarang diubah)</summary>${ATUR_TETAP.map(k => kolomAturan(isi, k)).join("")}</details>
       </div>
       <p class="galat" role="alert"></p>
       <div class="kaki">
@@ -244,14 +271,39 @@ async function formAturan(bagian) {
     </form>`);
 }
 
+// Alat tulis di atas kolom teks: tebal, butir, tabel.
+function alatTulis(aksi, kolom) {
+  const { selectionStart: a, selectionEnd: b, value: v } = kolom;
+  const sisip = (teks, awal, akhir) => {
+    kolom.value = v.slice(0, a) + teks + v.slice(b);
+    kolom.focus();
+    kolom.setSelectionRange(a + awal, a + (akhir ?? awal));
+  };
+  const baris = a === 0 || v[a - 1] === "\n" ? "" : "\n";
+  if (aksi === "tebal") sisip(`**${v.slice(a, b)}**`, 2, 2 + (b - a));
+  else if (aksi === "butir") sisip(`${baris}- `, baris.length + 2);
+  else if (aksi === "tabel") sisip(`${baris}| Kolom 1 | Kolom 2 | Kolom 3 |\n| isi | isi | isi |\n`, baris.length + 2, baris.length + 10);
+}
+
 // Mengisi form dari lokasi lain tanpa menimpa identitas klien ini; baru tersimpan setelah Simpan.
 async function salinAturan(nomor) {
   const form = $("#formAturan");
   const sumber = diatur[Number(nomor)];
   try {
     const isi = await rpc("mf_pkwt_ambil", { p_lokasi_id: sumber.lokasi_id, p_bagian: sumber.bagian });
-    for (const [kunci] of [...ATUR_KLIEN, ...ATUR_TETAP]) {
+    for (const [kunci] of SEMUA_ATUR) {
       if (!["klien", "kode", "tempat_ttd"].includes(kunci)) form.elements[kunci].value = isi[kunci] ?? "";
+    }
+  } catch (e) { $(".galat", form).textContent = e.message; }
+}
+
+// Templat: isi baku sebuah bagian kerja (tanpa aturan lokasi mana pun).
+async function muatTemplat(bagian) {
+  const form = $("#formAturan");
+  try {
+    const isi = await rpc("mf_pkwt_ambil", { p_lokasi_id: 0, p_bagian: bagian });
+    for (const [kunci] of SEMUA_ATUR) {
+      if (!["klien", "kode", "tempat_ttd", "gaji"].includes(kunci)) form.elements[kunci].value = isi[kunci] ?? "";
     }
   } catch (e) { $(".galat", form).textContent = e.message; }
 }
@@ -285,6 +337,16 @@ function formPkwt() {
         <label>Mulai kontrak <input name="mulai" type="date" required></label>
         <label>Selesai kontrak <input name="selesai" type="date" required></label>
       </div>
+      <details>
+        <summary>Ubah untuk surat ini saja (opsional)</summary>
+        <p class="sub">Dikosongkan berarti mengikuti aturan PKWT. Berlaku untuk semua ${dipilih.size} surat yang dibuat sekarang.</p>
+        <div class="kolom">
+          <label>Jabatan <input name="jabatan"></label>
+          <label>Gaji pokok <input name="gaji" placeholder="mis. Rp 3.273.924 per bulan"></label>
+          <label>Kode nomor surat <input name="kode"></label>
+          <label>Tempat tanda tangan <input name="tempat_ttd"></label>
+        </div>
+      </details>
       <p class="galat" role="alert"></p>
       <div class="kaki">
         <button type="button" class="btn" data-aksi="tutup">Batal</button>
@@ -309,6 +371,7 @@ async function buatPkwt(form) {
     const aturan = {}, kurang = [];
     for (const bagian of new Set(orang.map(i => i.bagian))) {
       aturan[bagian] = await ambilAturan(bagian);
+      for (const k of ["jabatan", "gaji", "kode", "tempat_ttd"]) if (f[k]?.trim()) aturan[bagian][k] = f[k].trim();
       const kosong = WAJIB_PKWT.filter(([k]) => !String(aturan[bagian][k] ?? "").trim()).map(([, label]) => label);
       if (kosong.length) kurang.push(`${bagian}: ${kosong.join(", ")}`);
     }
@@ -334,6 +397,7 @@ async function buatPkwt(form) {
 
 document.addEventListener("change", e => {
   if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
+  else if (e.target.id === "templat") { if (e.target.value) muatTemplat(e.target.value); }
   else if (e.target.id === "semua") {
     $("#daftar").querySelectorAll("[data-id]").forEach(li => {
       const centang = $(".pilihan", li);

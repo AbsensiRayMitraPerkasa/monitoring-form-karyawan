@@ -35,25 +35,53 @@ function buatZip(isi) { // [{ nama, data: Uint8Array }]
 
 const xml = t => String(t ?? "").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const lolos = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Paragraf: rata (both/center/left/right), tebal, menjorok (kiri/gantung dalam twips).
-function p(teks, { rata = "both", tebal, kiri = 0, gantung = 0, atas = 0, bawah = 40, tab, lanjut } = {}) {
-  const ppr = (lanjut ? "<w:keepNext/>" : "") + (tab ? `<w:tabs>${tab.map(t => `<w:tab w:val="left" w:pos="${t}"/>`).join("")}</w:tabs>` : "") +
-    `<w:spacing w:before="${atas}" w:after="${bawah}"/><w:ind w:left="${kiri}" w:hanging="${gantung}"/><w:jc w:val="${rata}"/>`;
-  const isi = String(teks ?? "").split("\t").map(s => `<w:t xml:space="preserve">${xml(s)}</w:t>`).join("<w:tab/>");
-  return `<w:p><w:pPr>${ppr}</w:pPr><w:r>${tebal ? "<w:rPr><w:b/></w:rPr>" : ""}${isi}</w:r></w:p>`;
+// Kata yang otomatis dicetak tebal (nama klien, jabatan, nama perusahaan, rujukan "Pasal N"); diatur per dokumen.
+let OTOMATIS = null;
+
+// Teks dengan **tebal**; tanda ** yang tidak berpasangan membuat sisa teks tebal.
+function jalan(teks, tebal) {
+  return String(teks ?? "").split("**").flatMap((seg, i) => {
+    if (tebal || i % 2) return [[seg, true]];
+    return OTOMATIS ? seg.split(OTOMATIS).map((s, j) => [s, j % 2 === 1]) : [[seg, false]];
+  }).filter(([s]) => s !== "").map(([s, b]) =>
+    `<w:r>${b ? "<w:rPr><w:b/></w:rPr>" : ""}${s.split("\t").map(x => `<w:t xml:space="preserve">${xml(x)}</w:t>`).join("<w:tab/>")}</w:r>`).join("");
 }
 
-// Teks dari web: "- " menjadi butir bernomor, "  - " butir huruf, baris lain paragraf biasa.
+// Paragraf: rata (both/center/left/right), tebal, garis bawah, menjorok (kiri/gantung dalam twips).
+function p(teks, { rata = "both", tebal, garis, kiri = 0, gantung = 0, atas = 0, bawah = 40, tab, lanjut } = {}) {
+  const ppr = (lanjut ? "<w:keepNext/>" : "") + (tab ? `<w:tabs>${tab.map(t => `<w:tab w:val="left" w:pos="${t}"/>`).join("")}</w:tabs>` : "") +
+    `<w:spacing w:before="${atas}" w:after="${bawah}"/><w:ind w:left="${kiri}" w:hanging="${gantung}"/><w:jc w:val="${rata}"/>`;
+  let isi = jalan(teks, tebal);
+  if (garis) isi = isi.replace(/<w:rPr>/g, "<w:rPr><w:u w:val=\"single\"/>").replace(/<w:r><w:t/g, "<w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t");
+  return `<w:p><w:pPr>${ppr}</w:pPr>${isi}</w:p>`;
+}
+
+// Teks dari web, satu baris satu paragraf:
+//   "- " butir bernomor, "  - " butir huruf, "| a | b |" baris tabel (baris pertama tebal), lainnya paragraf biasa.
+// Paragraf biasa mengulang penomoran. **tebal** berlaku di mana saja.
 function butir(teks) {
-  let nomor = 0, huruf = 0;
-  return String(teks ?? "").split("\n").filter(b => b.trim()).map(b => {
+  let nomor = 0, huruf = 0, sel = [];
+  const hasil = [];
+  const tutupTabel = () => {
+    if (!sel.length) return;
+    const kolom = Math.max(...sel.map(r => r.length)), lebar = Array(kolom).fill(Math.floor(8600 / kolom));
+    hasil.push(tabel(sel.map((r, i) => Array.from({ length: kolom }, (_, k) =>
+      p(r[k] ?? "", { rata: i === 0 ? "center" : "left", tebal: i === 0, bawah: 20 }))), lebar, true) + p("", { bawah: 40 }));
+    sel = [];
+  };
+  for (const b of String(teks ?? "").split("\n").filter(b => b.trim())) {
+    const t = b.match(/^\s*\|(.*)$/);
+    if (t) { sel.push(t[1].replace(/\|\s*$/, "").split("|").map(x => x.trim())); continue; }
+    tutupTabel();
     const m = b.match(/^(\s*)-\s+(.*)$/);
-    if (!m) return p(b.trim());
-    if (m[1]) return p(`${"abcdefghijklmnopqrstuvwxyz"[huruf++ % 26]}.\t${m[2]}`, { kiri: 794, gantung: 397, tab: [794] });
-    huruf = 0;
-    return p(`${++nomor}.\t${m[2]}`, { kiri: 397, gantung: 397, tab: [397] });
-  }).join("");
+    if (!m) { nomor = huruf = 0; hasil.push(p(b.trim())); }
+    else if (m[1]) hasil.push(p(`${"abcdefghijklmnopqrstuvwxyz"[huruf++ % 26]}.\t${m[2]}`, { kiri: 794, gantung: 397, tab: [794] }));
+    else { huruf = 0; hasil.push(p(`${++nomor}.\t${m[2]}`, { kiri: 397, gantung: 397, tab: [397] })); }
+  }
+  tutupTabel();
+  return hasil.join("");
 }
 
 function tabel(baris, lebar, garis) {
@@ -75,53 +103,78 @@ const logoKop = (cx, cy) => `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="${cx
   `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
   `<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 
-// isi: aturan PKWT (teks boleh memuat {KLIEN} dan {JABATAN}); n: data satu karyawan dan surat.
+// Urutan pasal; judul bawaan bisa diganti lewat aturan "judul_<kunci>". Pasal yang isinya kosong dilewati dan nomor menyesuaikan.
+const PASAL = [
+  ["umum", "KETENTUAN UMUM"], ["penugasan", "PENUGASAN DAN PENEMPATAN"], ["ruang_lingkup", "RUANG LINGKUP PEKERJAAN"],
+  ["jangka", "JANGKA WAKTU"], ["tata_tertib", "TATA TERTIB DAN DISIPLIN KERJA"], ["sanksi", "KETENTUAN PEMBERIAN SANKSI"],
+  ["phk", "PEMUTUSAN HUBUNGAN KERJA"], ["upah", "PENGUPAHAN / GAJI"], ["jam_kerja", "WAKTU KERJA"],
+  ["seragam", "PAKAIAN DINAS"], ["penutup", "PENUTUP"],
+];
+const POSISI_KOP = "Excellent Service For Your Solution";
+
+// isi: aturan PKWT; n: data satu karyawan dan surat. Teks aturan boleh memuat
+// {KLIEN} {JABATAN} {GAJI} {MULAI} {SELESAI} {HARI} {TANGGAL} {BULAN} {TAHUN} dan **tebal**.
 function buatPkwtDocx(isi, n, logo) {
-  const nilai = { KLIEN: isi.klien, JABATAN: isi.jabatan };
+  const nilai = {
+    KLIEN: isi.klien, JABATAN: isi.jabatan, GAJI: isi.gaji, MULAI: n.mulai, SELESAI: n.selesai,
+    HARI: n.hari, TANGGAL: n.tanggal, BULAN: n.bulan, TAHUN: n.tahun,
+  };
   const t = Object.fromEntries(Object.entries(isi).map(([k, v]) =>
-    [k, String(v ?? "").replace(/\{(KLIEN|JABATAN)\}/g, (_, x) => nilai[x] ?? "")]));
+    [k, String(v ?? "").replace(/\{([A-Z]+)\}/g, (m, x) => x in nilai ? (nilai[x] ?? "") : m)]));
+  for (const k of ["pembuka", "sepakat", "gaji", "tunjangan", "thr", "evaluasi", "umum", "penugasan", "ruang_lingkup", "tata_tertib",
+    "sanksi", "phk", "jam_kerja", "seragam", "penutup", "kontak", "klien", "jabatan", "kode", "tempat_ttd"]) t[k] ??= "";
+  const kata = [t.klien, t.jabatan, "PT. RAY MITRA PERKASA"].filter(x => x && x.trim()).map(x => lolos(x.trim()));
+  OTOMATIS = new RegExp(`(${[...kata, "Pasal\\s+\\d+"].join("|")})`, "g");
+
   const judul = (no, nama) => p(`PASAL ${no}`, { rata: "center", tebal: true, atas: 200, bawah: 0, lanjut: true }) +
     p(nama, { rata: "center", tebal: true, bawah: 120, lanjut: true });
-  const data = (label, v) => p(`${label}\t: ${v}`, { rata: "left", kiri: 3000, gantung: 2600, tab: [3000], bawah: 20 });
+  const data = (label, v, tebal) => p(`${label}\t: ${v}`, { rata: "left", kiri: 3000, gantung: 2600, tab: [3000], bawah: 20, tebal });
 
-  const pasal = [
-    ["KETENTUAN UMUM", butir(t.umum)],
-    ["PENUGASAN DAN PENEMPATAN", butir(t.penugasan)],
-    ["RUANG LINGKUP PEKERJAAN", p(`Ruang lingkup pekerjaan sebagai ${t.jabatan} meliputi:`) + butir(t.ruang_lingkup)],
-    ["JANGKA WAKTU", p(`Perjanjian kerja ini berlaku terhitung mulai tanggal ${n.mulai} sampai dengan tanggal ${n.selesai}.`) + butir(t.evaluasi)],
-    ["TATA TERTIB DAN DISIPLIN KERJA", butir(t.tata_tertib)],
-    ["SANKSI", butir(t.sanksi)],
-    ["PEMUTUSAN HUBUNGAN KERJA", butir(t.phk)],
-    ["PENGUPAHAN DAN TUNJANGAN", p(`PIHAK KEDUA diberikan upah/gaji pokok sebesar ${t.gaji}.`) + butir([t.tunjangan, t.thr].join("\n"))],
-    ["WAKTU KERJA", butir(t.jam_kerja)],
-    ["PAKAIAN DINAS", butir(t.seragam)],
-    ["PENUTUP", butir(t.penutup)],
-  ];
+  const sendiri = x => !/^\s*[-|]/.test(String(x).trim()); // teks yang memuat kalimat pengantar sendiri
+  const upah = [t.gaji.trim() && `- Gaji pokok sebesar **${t.gaji.trim()}**.`, t.tunjangan, t.thr].filter(x => x && x.trim()).join("\n");
+  const isiPasal = {
+    umum: butir(t.umum), penugasan: butir(t.penugasan),
+    ruang_lingkup: t.ruang_lingkup.trim()
+      ? (sendiri(t.ruang_lingkup) ? "" : p(`Ruang lingkup pekerjaan sebagai ${t.jabatan} yang dimaksud dalam perjanjian ini meliputi:`)) + butir(t.ruang_lingkup) : "",
+    jangka: butir(`- Kontrak kerja antara PIHAK PERTAMA dan PIHAK KEDUA berlaku terhitung mulai tanggal **${n.mulai}** sampai dengan **${n.selesai}**.\n${t.evaluasi}`),
+    tata_tertib: butir(t.tata_tertib), sanksi: butir(t.sanksi), phk: butir(t.phk),
+    upah: upah ? (sendiri(upah) ? "" : p("PIHAK KEDUA diberikan upah/gaji sebagai berikut:")) + butir(upah) : "",
+    jam_kerja: butir(t.jam_kerja), seragam: butir(t.seragam), penutup: butir(t.penutup),
+  };
+  const tampil = PASAL.filter(([k]) => isiPasal[k]);
 
   const ttd = (atas, nama, bawah) => p(atas, { rata: "center", tebal: true, bawah: 0 }) + p("", { bawah: 0 }).repeat(4) +
     p(nama, { rata: "center", tebal: true, bawah: 0 }) + p(bawah, { rata: "center", bawah: 0 });
 
+  const pembuka = t.pembuka.trim() ||
+    "Pada hari ini **{HARI}**, tanggal **{TANGGAL}** bulan **{BULAN}** tahun **{TAHUN}**, telah dibuat perjanjian kerja antara:";
+  const sepakat = t.sepakat.trim() ||
+    "**PIHAK PERTAMA** dan **PIHAK KEDUA** telah sama-sama sepakat untuk mengadakan suatu perjanjian kerja waktu tertentu, dalam rangka pelaksanaan kegiatan kerja sebagai {JABATAN} di {KLIEN}, dengan ketentuan sebagai berikut:";
+  const sub = s => s.replace(/\{([A-Z]+)\}/g, (m, x) => x in nilai ? (nilai[x] ?? "") : m);
+
   const badan =
-    p("PERJANJIAN KERJA WAKTU TERTENTU", { rata: "center", tebal: true, bawah: 0 }) +
-    p(`No. ${n.nomor}/RAYMP/PKWT/${t.kode}/${n.tahun}`, { rata: "center", bawah: 160 }) +
-    p(`Pada hari ini ${n.hari}, tanggal ${n.tanggal} bulan ${n.bulan} tahun ${n.tahun}, telah dibuat perjanjian kerja antara:`) +
-    p(`1.\t${t.penanda_nama}, bertindak sebagai ${t.penanda_jabatan} PT. RAY MITRA PERKASA, ${t.jenis_usaha}, yang berkedudukan di ${t.alamat_perusahaan}, selanjutnya disebut sebagai PIHAK PERTAMA.`, { kiri: 397, gantung: 397, tab: [397] }) +
+    p("PERJANJIAN KERJA WAKTU TERTENTU", { rata: "center", tebal: true, garis: true, bawah: 0 }) +
+    p(`No. ${n.nomor}/RAYMP/PKWT/${t.kode}/${n.tahun}`, { rata: "center", tebal: true, bawah: 160 }) +
+    p(sub(pembuka)) +
+    p(`1.\t**${t.penanda_nama}**, bertindak sebagai ${t.penanda_jabatan} **PT. RAY MITRA PERKASA**, ${t.jenis_usaha}, yang berkedudukan di ${t.alamat_perusahaan}, selanjutnya disebut sebagai **PIHAK PERTAMA**.`, { kiri: 397, gantung: 397, tab: [397] }) +
     p("2.", { rata: "left", bawah: 0 }) +
-    data("Nama", n.nama) + data("No. KTP", n.nik) + data("Tempat / Tgl. lahir", `${n.tempatLahir}, ${n.tanggalLahir}`) +
-    data("Jenis kelamin", n.kelamin) + data("Jabatan", t.jabatan) + data("Alamat", n.alamat) +
-    p("Dalam hal ini bertindak untuk dan atas nama dirinya sendiri, selanjutnya disebut sebagai PIHAK KEDUA.", { kiri: 397, atas: 80 }) +
-    p(`PIHAK PERTAMA dan PIHAK KEDUA sepakat mengadakan perjanjian kerja waktu tertentu dalam rangka pelaksanaan pekerjaan sebagai ${t.jabatan} di ${t.klien}, dengan ketentuan sebagai berikut:`) +
-    pasal.map(([nama, isiPasal], i) => judul(i + 1, nama) + isiPasal).join("") +
+    data("Nama", n.nama, true) + data("No. KTP", n.nik) + data("Tempat / Tgl. lahir", `${n.tempatLahir}, ${n.tanggalLahir}`) +
+    data("Jenis kelamin", n.kelamin) + data("Jabatan", t.jabatan, true) + data("Alamat", n.alamat) +
+    p("Dalam hal ini bertindak untuk dan atas nama dirinya sendiri, selanjutnya disebut sebagai **PIHAK KEDUA**.", { kiri: 397, atas: 80 }) +
+    p(sub(sepakat)) +
+    tampil.map(([k, nama], i) => judul(i + 1, t["judul_" + k]?.trim() || nama) + isiPasal[k]).join("") +
     p(`Ditandatangani di : ${t.tempat_ttd}`, { rata: "left", atas: 240, bawah: 0, lanjut: true }) +
     p(`Pada tanggal : ${n.tanggalSurat}`, { rata: "left", bawah: 160, lanjut: true }) +
     tabel([[ttd("PIHAK PERTAMA", t.penanda_nama, t.penanda_jabatan), ttd("PIHAK KEDUA", n.nama, t.jabatan)]], [4500, 4500]) +
     `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/>` +
-    `<w:pgSz w:w="11907" w:h="16840"/><w:pgMar w:top="2100" w:right="1247" w:bottom="1700" w:left="1247" w:header="454" w:footer="454" w:gutter="0"/></w:sectPr>`;
+    `<w:pgSz w:w="11907" w:h="16840"/><w:pgMar w:top="2100" w:right="1247" w:bottom="1900" w:left="1247" w:header="454" w:footer="454" w:gutter="0"/></w:sectPr>`;
 
-  const alamatKop = String(t.kontak).split("\n").map(b => p(b, { rata: "right", bawah: 0 })).join("");
-  const kop = tabel([[logoKop(1800000, 720000), alamatKop]], [3300, 6100]) +
+  // Kop: logo dan semboyan di atas; alamat kantor dan kotak paraf di bawah.
+  const kop = tabel([[logoKop(1800000, 720000), p(POSISI_KOP, { rata: "right", tebal: true, bawah: 0 })]], [3300, 6100]) +
     `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1"/></w:pBdr><w:spacing w:after="0"/></w:pPr></w:p>`;
-  const paraf = tabel([[p("Paraf Pihak Pertama", { rata: "center", bawah: 360 }), p("Paraf Pihak Kedua", { rata: "center", bawah: 360 })]], [2200, 2200], true) + p("", { bawah: 0 });
+  const alamatKop = String(t.kontak).split("\n").filter(b => b.trim()).map(b => p(b, { rata: "center", bawah: 0 })).join("");
+  const paraf = tabel([[p("Paraf Pihak Pertama", { rata: "center", bawah: 360 }), p("Paraf Pihak Kedua", { rata: "center", bawah: 360 })]], [2200, 2200], true) +
+    `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="8" w:space="1"/></w:pBdr><w:spacing w:before="60" w:after="0"/></w:pPr></w:p>` + alamatKop;
 
   const teks = s => new TextEncoder().encode(s);
   const tipe = nama => `application/vnd.openxmlformats-officedocument.wordprocessingml.${nama}+xml`;
