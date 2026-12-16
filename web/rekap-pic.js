@@ -21,12 +21,38 @@ let fPic = "";     // "" = semua PIC
 let status = "semua";
 let pilih = null;  // id lokasi terpilih
 
+// Pilihan bagian di form karyawan -> kategori bagian di daftar lokasi.
+const KE_KATEGORI = {
+  "KEAMANAN (SECURITY)": ["KEAMANAN"], "KEBERSIHAN (CLEANING SERVICE)": ["KEBERSIHAN"], "PENGEMUDI (DRIVER)": ["PENGEMUDI"],
+  "PRAMUBAKTI /ADMINISTRASI / PTSP / FO": ["ADMINISTRASI", "PRAMUBAKTI"], "PRODUKSI": ["PRODUKSI"],
+  "PENGAWAS (LEADER)": ["KEAMANAN", "KEBERSIHAN", "PRAMUBAKTI", "ADMINISTRASI", "PENGEMUDI"],
+  "TEKNISI": ["LAINNYA", "GABUNGAN"], "SALES": ["SALES DAN MD", "LAINNYA", "GABUNGAN"], "TENAGA LAPANGAN": ["LAINNYA", "GABUNGAN", "SALES DAN MD"],
+};
+let ringkasIsian = new Map(); // id lokasi -> [{bagian, n}]
+let hpPic = {};               // nama PIC -> nomor WhatsApp
+
+// Rincian satu lokasi per kategori bagian: target, sudah mengisi, kurang, PIC. "lain" = isian yang tidak cocok dengan bagian mana pun.
+function rinci(l) {
+  const baris = new Map();
+  for (const b of l.bagian) {
+    if (!baris.has(b.kategori)) baris.set(b.kategori, { kat: b.kategori, bagian: [], pic: new Set(), target: 0, isi: 0 });
+    const r = baris.get(b.kategori); r.bagian.push(b.bagian); r.pic.add(b.pic || TANPA); r.target += b.jumlah;
+  }
+  let lain = 0;
+  for (const { bagian, n } of ringkasIsian.get(l.id) || []) {
+    const cocok = (KE_KATEGORI[bagian] || []).find(k => baris.has(k));
+    const tujuan = cocok || (baris.has("GABUNGAN") ? "GABUNGAN" : baris.has("LAINNYA") ? "LAINNYA" : baris.size === 1 ? [...baris.keys()][0] : null);
+    if (tujuan) baris.get(tujuan).isi += n; else lain += n;
+  }
+  return { baris: [...baris.values()].map(r => ({ ...r, pic: [...r.pic], kurang: Math.max(0, r.target - r.isi) })), lain };
+}
+
 function siapkan(data) {
   lokasi = data.filter(l => l.aktif).map(l => {
     const target = l.bagian.reduce((n, b) => n + b.jumlah, 0);
     const isi = Math.min(l.terisi, target);
     const pic = [...new Set(l.bagian.map(b => b.pic || TANPA))].sort((a, b) => (a === TANPA) - (b === TANPA) || a.localeCompare(b, "id"));
-    return { id: l.id, nama: l.nama, bagian: l.bagian, target, isi, kurang: target - isi, pic,
+    return { id: l.id, nama: l.nama, kode: l.kode, bagian: l.bagian, target, isi, kurang: target - isi, pic,
       t: target ? tahap(isi, target) : "kosong", persen: target ? Math.round(100 * isi / target) : 0 };
   }).filter(l => l.target > 0);
 }
@@ -82,12 +108,12 @@ function grafikPic() {
   $("#legenda").innerHTML = TAHAP.map(([, n, c, d]) => `<span title="${aman(d)}"><i style="background:${c}"></i>${n}</span>`).join("");
   $("#picBar").innerHTML = kelompokPic().map(g => {
     const belum = g.n - g.lengkap;
-    return `<button class="picrow ${fPic === g.pic ? "sel" : ""}" data-p="${aman(g.pic)}">
-      <div class="pn"><b>${aman(g.pic)}</b><small>${g.n} lokasi</small></div>
+    return `<div class="picrow ${fPic === g.pic ? "sel" : ""}" data-p="${aman(g.pic)}" role="button" tabindex="0">
+      <div class="pn"><b>${aman(g.pic)}</b><small>${g.n} lokasi</small>${g.pic !== TANPA ? `<button type="button" class="btn kecil" data-ingat="${aman(g.pic)}" ${belum ? "" : "disabled"}>Ingatkan</button>` : ""}</div>
       <div class="pb" role="img" aria-label="${g.lengkap} dari ${g.n} lokasi sudah lengkap">${TAHAP.map(([k, , c]) =>
         g[k] ? `<i style="width:${(100 * g[k] / g.n).toFixed(2)}%;background:${c}"></i>` : "").join("")}</div>
       <div class="pk"><b>${g.lengkap}</b> dari ${g.n} lokasi sudah lengkap (${Math.round(100 * g.lengkap / g.n)}%) · ${belum ? `<span class="kr">${belum} lokasi belum lengkap</span>` : '<span class="lg">semua sudah lengkap</span>'}</div>
-      <div class="pl">${TAHAP.map(([k, n, c]) => `<span><i style="background:${c}"></i>${g[k]} ${n.toLowerCase()}</span>`).join("")}</div></button>`;
+      <div class="pl">${TAHAP.map(([k, n, c]) => `<span><i style="background:${c}"></i>${g[k]} ${n.toLowerCase()}</span>`).join("")}</div></div>`;
   }).join("") || '<div class="kosong">Belum ada data.</div>';
 }
 
@@ -114,18 +140,37 @@ function daftar() {
   detail();
 }
 
+const cacheNama = new Map(); // id lokasi -> daftar isian (nama, bagian)
+async function muatNama(l) {
+  const kotak = $("#namaPengisi"); if (!kotak) return;
+  try {
+    if (!cacheNama.has(l.id)) cacheNama.set(l.id, ((await rpc("mf_daftar_isian", { p_lokasi_id: l.id })) || {}).isian || []);
+  } catch (e) { kotak.textContent = e.message; return; }
+  if (pilih !== l.id) return;
+  const sudah = cacheNama.get(l.id).filter(i => !i.uji);
+  const per = new Map();
+  for (const i of sudah) per.set(i.bagian, [...(per.get(i.bagian) || []), i.nama]);
+  kotak.innerHTML = sudah.length
+    ? [...per].map(([bg, nm]) => `<div class="pengisi"><b>${aman(bg)}</b> <small>${nm.length} orang</small><div>${nm.map(n => `<span class="nama-chip">${aman(n)}</span>`).join("")}</div></div>`).join("")
+    : '<p class="sub">Belum ada yang mengisi.</p>';
+}
+
 function detail() {
   const l = lokasi.find(x => x.id === pilih);
   if (!l) { $("#detail").innerHTML = '<div class="kosong">Pilih lokasi di daftar untuk melihat rinciannya.</div>'; return; }
+  const { baris, lain } = rinci(l);
   const ket = l.t === "lengkap" ? `<b>✓ Semua anggota sudah mengisi</b><div>${l.target} dari ${l.target} orang.</div>`
     : l.t === "kosong" ? `<b>⚠ Belum ada yang mengisi</b><div>${l.target} anggota belum mengisi sama sekali.</div>`
     : `<b>⚠ Kekurangan ${l.kurang} orang</b><div>${l.isi} dari ${l.target} anggota baru mengisi.</div>`;
   $("#detail").innerHTML = `<h3>${aman(l.nama)}</h3><small class="sub">PIC: ${aman(picDari(l))}</small>
     <div class="status-ket" style="--c:${WARNA[l.t]}">${ket}</div>
     <div class="bar" style="height:9px"><i style="width:${l.persen}%;background:${WARNA[l.t]}"></i></div>
-    <table class="tabel" style="margin-top:14px"><thead><tr><th>Bagian kerja</th><th>PIC</th><th class="r">Anggota</th></tr></thead><tbody>${
-      l.bagian.map(b => `<tr><td>${aman(b.bagian)}</td><td>${aman(b.pic || TANPA)}</td><td class="r">${angka(b.jumlah)}</td></tr>`).join("")}</tbody></table>
-    <p class="sub" style="margin-top:10px">Jumlah yang sudah mengisi dihitung per lokasi, belum dipisah per bagian kerja.</p>`;
+    <table class="tabel" style="margin-top:14px"><thead><tr><th>Bagian kerja</th><th>PIC</th><th class="r">Target</th><th class="r">Sudah</th><th class="r">Kurang</th></tr></thead><tbody>${
+      baris.map(r => `<tr><td>${aman(r.bagian.join(", "))}</td><td>${aman(r.pic.join(", "))}</td><td class="r">${angka(r.target)}</td><td class="r">${angka(r.isi)}</td>
+        <td class="r" style="color:${r.kurang ? "#ffc857" : "#3ddc97"};font-weight:700">${r.kurang ? angka(r.kurang) : "✓"}</td></tr>`).join("")}</tbody></table>
+    ${lain ? `<p class="sub">${lain} isian tidak cocok dengan bagian kerja mana pun di lokasi ini.</p>` : ""}
+    <h4 class="judul-kecil">Yang sudah mengisi</h4><div id="namaPengisi" class="sub">Memuat nama…</div>`;
+  muatNama(l);
 }
 
 function gambar() { ringkas(); grafikTop(); grafikPic(); daftar(); }
@@ -134,7 +179,10 @@ function pesan(t) { $("#pesan").textContent = t; $("#pesan").hidden = !t; }
 
 async function muat() {
   try {
-    siapkan(await rpc("mf_daftar_lokasi"));
+    const [dl, ri, hp] = await Promise.all([rpc("mf_daftar_lokasi"), rpc("mf_isian_ringkas"), rpc("mf_pic_hp")]);
+    ringkasIsian = new Map(); for (const r of ri) ringkasIsian.set(r.lokasi_id, [...(ringkasIsian.get(r.lokasi_id) || []), r]);
+    hpPic = hp || {};
+    siapkan(dl);
     pesan("");
     gambar();
   } catch (e) {
@@ -143,8 +191,55 @@ async function muat() {
   }
 }
 
+// ---- Ingatkan PIC: pesan WhatsApp berisi lokasi yang masih kurang dan jumlah per bagian kerja ----
+const dasarForm = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "form.html?k=";
+function pesanPic(pic) {
+  const kurang = lokasi.filter(l => l.pic.includes(pic) && l.t !== "lengkap" && l.bagian.some(b => b.pic === pic))
+    .sort((a, b) => b.kurang - a.kurang || a.nama.localeCompare(b.nama, "id"));
+  const teks = kurang.map((l, i) => {
+    const r = rinci(l).baris.filter(x => x.pic.includes(pic) && x.kurang > 0);
+    const rincian = r.map(x => `${x.bagian.join("/")} kurang ${x.kurang}`).join(", ");
+    return `${i + 1}. ${l.nama}\n   ${l.t === "kosong" ? "BELUM ADA yang mengisi" : `Terisi ${l.isi} dari ${l.target}`}${rincian ? " (" + rincian + ")" : ""}\n   Link form: ${dasarForm()}${l.kode}`;
+  }).join("\n\n");
+  return { jumlah: kurang.length, teks: `Halo ${pic}, pengingat pengisian data karyawan.\n\nLokasi yang masih kurang (${kurang.length}):\n\n${teks}\n\nMohon dibantu mengingatkan karyawan agar segera mengisi form. Terima kasih.` };
+}
+function bukaIngat(pic) {
+  const { jumlah, teks } = pesanPic(pic), hp = hpPic[pic] || "";
+  $("#dialog").innerHTML = `<div class="ingat">
+    <h3>Ingatkan PIC</h3>
+    <p class="sub">${jumlah} lokasi belum lengkap<br>PIC: <b>${aman(pic)}</b> · WA ${hp ? aman(hp) : "<i>belum diisi</i>"}</p>
+    <label>Nomor WhatsApp PIC <span class="baris-hp"><input id="hpPic" inputmode="tel" placeholder="mis. 0812xxxxxxx" value="${aman(hp)}"><button type="button" class="btn kecil" id="simpanHp">Simpan nomor</button></span></label>
+    <textarea id="isiPesan" rows="12">${aman(teks)}</textarea>
+    <p class="galat" id="galatIngat" role="alert"></p>
+    <div class="kaki">
+      <a class="btn" id="bukaWa" target="_blank" rel="noopener">Buka WhatsApp</a>
+      <button type="button" class="btn" id="salinPesan">Salin pesan</button>
+      <button type="button" class="btn" id="tutupIngat">Tutup</button>
+    </div></div>`;
+  $("#dialog").dataset.pic = pic;
+  aturWa();
+  if (!$("#dialog").open) $("#dialog").showModal();
+}
+const aturWa = () => {
+  const hp = hpPic[$("#dialog").dataset.pic] || "";
+  $("#bukaWa").href = `https://wa.me/${hp}?text=${encodeURIComponent($("#isiPesan").value)}`;
+};
+
 const setPic = p => { fPic = fPic === p ? "" : p; gambar(); };
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
+  const ing = e.target.closest("[data-ingat]"); if (ing) { e.stopPropagation(); return bukaIngat(ing.dataset.ingat); }
+  if (e.target.id === "tutupIngat") return $("#dialog").close();
+  if (e.target.id === "salinPesan") {
+    try { await navigator.clipboard.writeText($("#isiPesan").value); $("#galatIngat").textContent = ""; e.target.textContent = "Tersalin ✓"; }
+    catch { $("#isiPesan").select(); $("#galatIngat").textContent = "Salin manual: teks sudah disorot, tekan Ctrl+C."; }
+    return;
+  }
+  if (e.target.id === "simpanHp") {
+    const pic = $("#dialog").dataset.pic;
+    try { await rpc("mf_atur_hp_pic", { p_nama: pic, p_hp: $("#hpPic").value }); hpPic = await rpc("mf_pic_hp"); bukaIngat(pic); }
+    catch (err) { $("#galatIngat").textContent = err.message; }
+    return;
+  }
   const c = e.target.closest("#picBar .picrow"); if (c) return setPic(c.dataset.p);
   const s = e.target.closest("#chips .rchip"); if (s) { status = s.dataset.s; return daftar(); }
   const k = e.target.closest("#top .toprow, #daftar .item");
@@ -152,6 +247,7 @@ document.addEventListener("click", e => {
     if (k.closest("#top")) $("#daftar").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 $("#cari").addEventListener("input", daftar);
+document.addEventListener("input", e => { if (e.target.id === "isiPesan") aturWa(); });
 $("#rchips").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#fPic").addEventListener("change", e => { fPic = e.target.value; gambar(); });
 $("#keluar").addEventListener("click", async () => { await keluar(); location.replace("index.html"); });

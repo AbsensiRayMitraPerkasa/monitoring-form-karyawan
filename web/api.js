@@ -42,8 +42,8 @@ async function keluar() {
   if (s) await kirim("/auth/v1/logout?scope=local", {}, s.token).catch(() => {});
 }
 
-// Memanggil fungsi database. Sesi admin diperbarui otomatis bila hampir habis.
-async function rpc(nama, isi) {
+// Sesi diperbarui otomatis bila hampir habis; mengembalikan token terbaru (atau undefined bila belum masuk).
+async function tokenSegar() {
   let s = sesi();
   if (s && Date.now() > s.habis) {
     try {
@@ -53,5 +53,10 @@ async function rpc(nama, isi) {
     }
     s = sesi();
   }
-  return kirim("/rest/v1/rpc/" + nama, isi, s?.token);
+  return s?.token;
+}
+
+// Memanggil fungsi database.
+async function rpc(nama, isi) {
+  return kirim("/rest/v1/rpc/" + nama, isi, await tokenSegar());
 }

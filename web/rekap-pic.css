@@ -81,3 +81,13 @@
 }
 @media (max-width: 560px) { .cincin { width: 96px; right: 14px; top: 16px; } .cincin b { font-size: 1.2rem; } .cincin span { display: none; } .hero h2 { font-size: 1.5rem; max-width: calc(100% - 110px); } }
 .rsel { width: 100%; margin: 6px 0 12px; }
+
+.picrow .pn { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .picrow .pn .btn { margin-left: auto; }
+.picrow .pn .btn[disabled] { opacity: .4; cursor: default; }
+.judul-kecil { margin: 16px 0 6px; font-size: .85rem; }
+.pengisi { margin-bottom: 8px; font-size: .82rem; } .pengisi small { color: var(--redup); }
+.nama-chip { display: inline-block; margin: 3px 4px 0 0; padding: 2px 9px; border-radius: 99px; background: rgba(255, 255, 255, .12); font-size: .76rem; }
+.ingat textarea { width: 100%; margin-top: 10px; font: inherit; font-size: .85rem; }
+.baris-hp { display: flex; gap: 8px; margin-top: 4px; } .baris-hp input { flex: 1; }
+.ingat .kaki { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
+.ingat a.btn { text-decoration: none; }

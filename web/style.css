@@ -112,3 +112,13 @@ dialog { width: min(640px, calc(100vw - 24px)); overflow-y: auto; }
 .periksa details { margin: 4px 0 4px 176px; font-size: 13px; } .periksa details ol { margin: 4px 0; padding-left: 18px; }
 .periksa .khas { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; font-size: 13px; }
 .periksa .khas span i { font-style: normal; font-weight: 600; }
+
+/* Foto dan dokumen di dialog edit karyawan */
+fieldset.berkas { margin: 14px 0 6px; padding: 10px 14px 12px; border: 1px solid var(--kaca-tepi, #cbd5e1); border-radius: 14px; }
+fieldset.berkas legend { padding: 0 8px; font-weight: 600; }
+.berkasBaris { display: grid; grid-template-columns: minmax(120px, 1fr) 90px auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.berkasBaris:last-child { border-bottom: 0; }
+.berkasBaris .bs { font-size: 13px; opacity: .6; } .berkasBaris .bs.ada { opacity: 1; color: #3ddc97; }
+.berkasBaris .bt { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.berkasBaris label.btn { cursor: pointer; }
+@media (max-width: 520px) { .berkasBaris { grid-template-columns: 1fr auto; } .berkasBaris .bt { grid-column: 1 / -1; justify-content: flex-start; } }

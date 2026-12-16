@@ -1,4 +1,4 @@
-// Data isian dikirim ke Supabase. Foto belum disimpan.
+// Data isian dikirim ke Supabase; foto dan dokumen diunggah ke penyimpanan privat setelah data tersimpan.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const kode = new URLSearchParams(location.search).get("k");
@@ -38,8 +38,7 @@ $$('input[type="file"]').forEach(input => input.addEventListener("change", async
   if (!file) return;
   sedangProses++;
   try {
-    if (file.size > 5 * 1024 * 1024 && (file.type === "application/pdf" || !file.type.startsWith("image/"))) throw new Error("besar");
-    foto[input.name] = file.type === "application/pdf" ? file : await kecilkan(file);
+    foto[input.name] = await siapkanBerkas(file);
     $("#galat").textContent = "";
   } catch (err) {
     input.value = "";
@@ -126,12 +125,30 @@ form.addEventListener("submit", async e => {
     $("#lanjut").disabled = false;
     return;
   }
+  // Data sudah tersimpan; berkas menyusul. Yang gagal dilaporkan ke karyawan agar menghubungi admin.
+  $("#lanjut").textContent = "Mengunggah berkas…";
+  const gagal = await unggahSemua();
+  $("#gagalBerkas").hidden = !gagal.length;
+  $("#gagalBerkas b").textContent = gagal.join(", ");
   form.hidden = true;
   $("#akunAktif").hidden = true;
   form.reset();
   $("#selesai").hidden = false;
 });
 $("#kembali").addEventListener("click", () => { hal--; tampil(); });
+
+const idAkun = () => JSON.parse(atob(sesi().token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+async function unggahSemua() {
+  const gagal = [];
+  for (const [jenis, blob] of Object.entries(foto)) {
+    let ok = false;
+    for (let coba = 0; coba < 3 && !ok; coba++) {
+      try { await unggahBerkas(idAkun(), jenis, blob); ok = true; } catch (e) { if (e.status === 400 || e.status === 403) break; }
+    }
+    if (!ok) gagal.push(NAMA_BERKAS[jenis]);
+  }
+  return gagal;
+}
 
 const zoom = $("#zoom");
 $$(".gbr").forEach(g => g.addEventListener("click", () => { $("img", zoom).src = g.src; zoom.showModal(); }));

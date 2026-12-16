@@ -109,6 +109,11 @@ function formIsian(i) {
     <form data-id="${i.id}">
       <h3>${aman(i.nama)}</h3>
       <div class="kolom">${KOLOM.map(k => isianKolom(i, k)).join("")}</div>
+      <fieldset class="berkas" id="kotakBerkas" data-folder="${aman(i.akun || "isian-" + i.id)}">
+        <legend>Foto dan dokumen</legend>
+        <p class="sub">Langsung tersimpan saat dipilih (tidak perlu klik Simpan). Foto diperkecil otomatis; PDF maksimal 5 MB.</p>
+        <div id="daftarBerkas">Memuat…</div>
+      </fieldset>
       <p class="galat" role="alert"></p>
       <div class="kaki">
         <button type="button" class="btn" data-aksi="tutup">Batal</button>
@@ -116,6 +121,34 @@ function formIsian(i) {
       </div>
     </form>`);
   aturProduksi();
+  gambarBerkas();
+}
+
+// Foto dan dokumen satu karyawan: lihat, ganti, atau hapus langsung di penyimpanan.
+async function gambarBerkas() {
+  const kotak = $("#kotakBerkas"); if (!kotak) return;
+  const isi = $("#daftarBerkas"), folder = kotak.dataset.folder;
+  let ada;
+  try { ada = await daftarBerkas(folder); } catch (e) { isi.textContent = e.message; return; }
+  isi.innerHTML = JENIS_BERKAS.map(([jenis, label]) => `
+    <div class="berkasBaris" data-jenis="${jenis}">
+      <span class="bn">${label}</span>
+      <span class="bs ${ada[jenis] ? "ada" : ""}">${ada[jenis] ? "Ada (" + aman(ada[jenis].split(".").pop().toUpperCase()) + ")" : "Belum ada"}</span>
+      <span class="bt">
+        ${ada[jenis] ? `<button type="button" class="btn kecil" data-aksi="berkas-lihat" data-nama="${aman(ada[jenis])}">Lihat</button>` : ""}
+        <label class="btn kecil">${ada[jenis] ? "Ganti" : "Unggah"}<input type="file" hidden accept="application/pdf,image/*" data-berkas="${jenis}"></label>
+        ${ada[jenis] ? `<button type="button" class="btn kecil merah" data-aksi="berkas-hapus" data-nama="${aman(ada[jenis])}">Hapus</button>` : ""}
+      </span>
+    </div>`).join("");
+}
+
+async function ubahBerkas(kerja) {
+  const kotak = $("#kotakBerkas"), galat = $(".galat", dialog);
+  galat.textContent = "";
+  try { await kerja(kotak.dataset.folder); } catch (e) {
+    galat.textContent = e.message === "besar" ? "File terlalu besar (maksimal 5 MB)." : e.message;
+  }
+  await gambarBerkas();
 }
 
 async function muat() {
@@ -180,6 +213,8 @@ document.addEventListener("click", e => {
       </div>
     </div>`);
   else if (aksi === "hapus-ya") ubah("mf_hapus_isian", { p_id: id });
+  else if (aksi === "berkas-lihat") ubahBerkas(async f => window.open(await tautanBerkas(f, tombol.dataset.nama), "_blank", "noopener"));
+  else if (aksi === "berkas-hapus") ubahBerkas(f => hapusBerkas(f, tombol.dataset.nama));
 });
 
 // ---------- Aturan dan dokumen PKWT ----------
@@ -460,6 +495,15 @@ document.addEventListener("drop", e => {
   e.preventDefault(); z.classList.remove("atas"); periksaBerkas(e.dataTransfer.files[0]);
 });
 document.addEventListener("change", e => {
+  if (e.target.dataset?.berkas) {
+    const jenis = e.target.dataset.berkas, file = e.target.files[0]; e.target.value = "";
+    if (file) ubahBerkas(async folder => {
+      const blob = await siapkanBerkas(file), lama = (await daftarBerkas(folder))[jenis];
+      if (lama) await hapusBerkas(folder, lama); // jenis yang sama hanya satu berkas (bisa beda format)
+      await unggahBerkas(folder, jenis, blob, true);
+    });
+    return;
+  }
   if (e.target.id === "berkasPkwt") { periksaBerkas(e.target.files[0]); e.target.value = ""; }
   else if (e.target.id === "salinDari") { if (e.target.value) salinAturan(e.target.value); }
   else if (e.target.id === "templat") { if (e.target.value) muatTemplat(e.target.value); }
