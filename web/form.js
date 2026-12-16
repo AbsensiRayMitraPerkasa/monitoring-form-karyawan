@@ -38,11 +38,12 @@ $$('input[type="file"]').forEach(input => input.addEventListener("change", async
   if (!file) return;
   sedangProses++;
   try {
-    foto[input.name] = await kecilkan(file);
+    if (file.size > 5 * 1024 * 1024 && (file.type === "application/pdf" || !file.type.startsWith("image/"))) throw new Error("besar");
+    foto[input.name] = file.type === "application/pdf" ? file : await kecilkan(file);
     $("#galat").textContent = "";
-  } catch {
+  } catch (err) {
     input.value = "";
-    $("#galat").textContent = "File itu tidak bisa dibaca. Pilih foto JPG atau PNG.";
+    $("#galat").textContent = err.message === "besar" ? "File terlalu besar (maksimal 5 MB)." : "File itu tidak bisa dibaca. Pilih PDF, JPG, atau PNG.";
   }
   sedangProses--;
 }));
@@ -83,8 +84,14 @@ function ringkas() {
     tr.insertCell().textContent = b;
   }
   $("#pratinjau").textContent = "";
-  for (const [kunci, judul] of [["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
+  for (const [kunci, judul] of [["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"], ["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
+    if (!foto[kunci]) continue;
     const gbr = document.createElement("figure");
+    if (foto[kunci].type === "application/pdf") {
+      gbr.append(`${judul} (PDF) · ${Math.round(foto[kunci].size / 1024)} KB`);
+      $("#pratinjau").append(gbr);
+      continue;
+    }
     const img = new Image();
     img.src = URL.createObjectURL(foto[kunci]);
     img.alt = judul;
