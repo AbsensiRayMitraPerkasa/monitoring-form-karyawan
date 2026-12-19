@@ -66,21 +66,31 @@ $$('input[type="file"]').forEach(input => input.addEventListener("change", async
   sedangProses--;
 }));
 
+// Huruf bergaya dari keyboard HP (𝙗𝙚𝙜𝙞𝙣𝙞) dan petik melengkung dijadikan huruf biasa.
+function rapikan(teks) {
+  return teks.normalize("NFKC").replace(/[\u2018\u2019\u02BC\u00B4`]/g, "'").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
+}
+
 // Mengembalikan pesan untuk isian pertama yang salah, atau "" bila semua benar.
+// Pesan menyebut nama isiannya dan layar digulir ke sana.
 function periksa(section) {
   let pesan = "";
   for (const el of $$("input, select, textarea", section)) {
     if (el.type !== "file" && el.type !== "radio" && el.type !== "checkbox") {
-      el.value = el.hasAttribute("data-angka") ? el.value.replace(/[\s.+-]/g, "") : el.value.trim();
+      el.value = el.hasAttribute("data-angka") ? rapikan(el.value).replace(/[\s.+-]/g, "") : rapikan(el.value);
+      if (KOLOM_KAPITAL.includes(el.name)) el.value = el.value.toUpperCase();
     }
     const nama = el.closest("fieldset")?.querySelector("legend").textContent
       || el.closest("label").firstChild.textContent.trim();
     let salah = "";
     if (!el.validity.valid || (el.required && el.value === "")) salah = `${nama}: belum diisi.`;
-    if (el.value && el.dataset.pola && !new RegExp(el.dataset.pola).test(el.value)) salah = el.dataset.pesan;
+    if (el.value && el.dataset.pola && !new RegExp(el.dataset.pola).test(el.value)) salah = `${nama}: ${el.dataset.pesan}`;
     if (salah && el.type === "checkbox") salah = "Centang pernyataan di atas sebelum mengirim.";
     el.setAttribute("aria-invalid", salah ? "true" : "false");
-    pesan ||= salah;
+    if (salah && !pesan) {
+      pesan = salah;
+      el.closest("fieldset, label").scrollIntoView({ block: "center", behavior: "smooth" });
+    }
   }
   return pesan;
 }
