@@ -3,8 +3,8 @@
 const BUCKET = "dokumen-karyawan";
 const JENIS_BERKAS = [
   ["ktp", "Foto KTP"], ["fotokk", "Foto Kartu Keluarga"], ["pasfoto", "Pas foto"],
-  ["cv", "Daftar riwayat hidup (CV)"], ["lamaran", "Surat lamaran kerja"], ["ijazah", "Ijazah terakhir"],
-  ["kta", "Foto KTA", "satpam"], ["sehat", "Surat keterangan sehat", "satpam"],
+  ["cv", "Daftar riwayat hidup (CV)"], ["lamaran", "Surat lamaran kerja"], ["ijazah", "Ijazah formal terakhir"],
+  ["kta", "Foto KTA", "satpam"], ["skck", "SKCK", "satpam"], ["sehat", "Surat keterangan sehat", "satpam"],
   ["gadapratama", "Sertifikat Gada Pratama", "satpam"], ["gadamadya", "Sertifikat Gada Madya", "satpam"],
   ["gadautama", "Sertifikat Gada Utama", "satpam"],
 ];
