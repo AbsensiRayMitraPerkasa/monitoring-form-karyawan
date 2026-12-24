@@ -6,7 +6,7 @@ const FOLDER_INDUK = '1nLJzqUJIwaljzhx0llTzgBwJ8ZNNgXK7'; // RAY-DATA KARYAWAN 2
 const SUBFOLDER = {
   pasfoto: 'PAS FOTO KARYAWAN', ktp: 'FOTO KTP', fotokk: 'FOTO KARTU KELUARGA',
   cv: 'CV', lamaran: 'SURAT LAMARAN', ijazah: 'IJAZAH TERAKHIR',
-  kta: 'FOTO KTA', skck: 'SKCK', sehat: 'SURAT KETERANGAN SEHAT', gadapratama: 'SERTIFIKAT GADA PRATAMA',
+  kta: 'FOTO KTA', skck: 'SKCK', sehat: 'SURAT KETERANGAN SEHAT', gadapratama: 'SERTIFIKAT GADA',
   gadamadya: 'SERTIFIKAT GADA MADYA', gadautama: 'SERTIFIKAT GADA UTAMA',
   lainsatu: 'SERTIFIKAT LAIN 1', laindua: 'SERTIFIKAT LAIN 2', laintiga: 'SERTIFIKAT LAIN 3'
 };
