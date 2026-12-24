@@ -117,7 +117,7 @@ function isiTabel(tabel, baris) {
 function ringkas() {
   isiTabel($("#ringkasan"), barisData(lokasi.nama, n => form.elements[n]?.value ?? ""));
   $("#pratinjau").textContent = "";
-  for (const [kunci, judul] of [["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"], ["ktp", "KTP"], ["fotokk", "Kartu Keluarga"], ["pasfoto", "Pas foto"]]) {
+  for (const [kunci, judul] of JENIS_BERKAS) {
     if (!foto[kunci]) continue;
     const gbr = document.createElement("figure");
     if (foto[kunci].type === "application/pdf") {
@@ -231,6 +231,9 @@ form.addEventListener("change", e => {
   if (e.target.name === "jabatan") return aturSub("jabatan");
   if (e.target.name !== "bagian") return;
   aturSub("bagian");
+  const satpam = e.target.value === SECURITY;
+  $("#kotakSatpam").hidden = !satpam;
+  if (!satpam) $$("#kotakSatpam input").forEach(el => { el.value = ""; delete foto[el.name]; });
   const produksi = e.target.value === "PRODUKSI";
   $("#kotakKontrak").hidden = !produksi;
   $$("#kotakKontrak input").forEach(el => {
@@ -258,7 +261,7 @@ function tampilSaya(token, saya, tersambung) {
   const d = lengkapi(saya.data);
   $("#namaLokasi").textContent = saya.lokasi;
   isiTabel($("#dataSaya"), barisData(saya.lokasi, n => d[n] ?? ""));
-  isiTabel($("#berkasSaya"), JENIS_BERKAS.map(([j, label]) => [label, saya.berkas.includes(j) ? "Sudah diunggah" : "Belum diunggah"]));
+  isiTabel($("#berkasSaya"), berkasUntuk(d.bagian).map(([j, label]) => [label, saya.berkas.includes(j) ? "Sudah diunggah" : "Belum diunggah"]));
   $("#luring").hidden = tersambung;
   $("#ubahData").hidden = !tersambung;
   $("#ubahData").onclick = () => mulaiUbah(token, saya);

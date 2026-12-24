@@ -5,12 +5,15 @@ const ALAMAT = 'https://mitppkxsceonlicrnfvg.supabase.co/functions/v1/backup-ber
 const FOLDER_INDUK = '1nLJzqUJIwaljzhx0llTzgBwJ8ZNNgXK7'; // RAY-DATA KARYAWAN 2027 > CLIENT LAMA
 const SUBFOLDER = {
   pasfoto: 'PAS FOTO KARYAWAN', ktp: 'FOTO KTP', fotokk: 'FOTO KARTU KELUARGA',
-  cv: 'CV', lamaran: 'SURAT LAMARAN', ijazah: 'IJAZAH TERAKHIR'
+  cv: 'CV', lamaran: 'SURAT LAMARAN', ijazah: 'IJAZAH TERAKHIR',
+  kta: 'FOTO KTA', sehat: 'SURAT KETERANGAN SEHAT', gadapratama: 'SERTIFIKAT GADA PRATAMA',
+  gadamadya: 'SERTIFIKAT GADA MADYA', gadautama: 'SERTIFIKAT GADA UTAMA'
 };
 
 function pasang() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t)); // hanya pemicu proyek skrip ini
   ScriptApp.newTrigger('backup').timeBased().everyMinutes(10).create();
+  PropertiesService.getScriptProperties().deleteProperty('terakhir'); // periksa ulang semua; yang sudah tersalin dilewati
   backup();
 }
 

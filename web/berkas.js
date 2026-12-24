@@ -3,9 +3,15 @@
 const BUCKET = "dokumen-karyawan";
 const JENIS_BERKAS = [
   ["ktp", "Foto KTP"], ["fotokk", "Foto Kartu Keluarga"], ["pasfoto", "Pas foto"],
-  ["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"],
+  ["cv", "Daftar riwayat hidup (CV)"], ["lamaran", "Surat lamaran kerja"], ["ijazah", "Ijazah terakhir"],
+  ["kta", "Foto KTA", "satpam"], ["sehat", "Surat keterangan sehat", "satpam"],
+  ["gadapratama", "Sertifikat Gada Pratama", "satpam"], ["gadamadya", "Sertifikat Gada Madya", "satpam"],
+  ["gadautama", "Sertifikat Gada Utama", "satpam"],
 ];
 const NAMA_BERKAS = Object.fromEntries(JENIS_BERKAS);
+// Berkas bertanda "satpam" hanya untuk bagian keamanan; yang sudah terunggah tetap ditampilkan.
+const berkasUntuk = (bagian, ada = []) => JENIS_BERKAS.filter(([jenis, , khusus]) =>
+  !khusus || bagian === "KEAMANAN (SECURITY)" || ada.includes(jenis));
 const LEBAR_MAKS = 1600, BATAS_BAITA = 5 * 1024 * 1024;
 
 // Foto diperkecil dan dijadikan JPEG; PDF dibiarkan. Melempar "besar" bila PDF melebihi batas.
