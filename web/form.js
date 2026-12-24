@@ -2,6 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const kode = new URLSearchParams(location.search).get("k");
+const BACA = new URLSearchParams(location.search).has("baca"); // mode baca: lihat seluruh form tanpa mengisi
 let lokasi = null;
 const form = $("#isian");
 let divisi = null; // hanya lokasi yang punya daftar divisi
@@ -26,6 +27,7 @@ function pilihanSub(kotak, nama, daftar) {
   for (const v of daftar) {
     kotak.insertAdjacentHTML("beforeend", `<label><input type="radio" name="${nama}" value="${v}" required><span>${v}</span></label>`);
   }
+  if (BACA) $$("input", kotak).forEach(el => { el.disabled = true; });
   kotak.hidden = !daftar.length;
 }
 function aturSub(nama) {
@@ -173,7 +175,7 @@ async function nikTerpakai() {
 let memeriksa = false;
 form.addEventListener("submit", async e => {
   e.preventDefault();
-  if (memeriksa) return;
+  if (BACA || memeriksa) return;
   if (sedangProses) { $("#galat").textContent = "Foto masih diproses, tunggu sebentar."; return; }
   const pesan = periksa(bagianHal[hal]);
   if (pesan) { $("#galat").textContent = pesan; return; }
@@ -352,7 +354,7 @@ $("#batalUbah").addEventListener("click", () => location.reload());
 $("#lihatSaya").addEventListener("click", () => location.reload());
 
 async function mulai() {
-  const simpan = bacaSimpan();
+  const simpan = BACA ? null : bacaSimpan(); // mode baca tidak menyentuh data di HP
   if (simpan?.token) {
     try {
       const saya = await rpc("mf_isian_saya", { p_token: simpan.token });
@@ -371,6 +373,21 @@ async function mulai() {
   $("#namaLokasi").textContent = lokasi.nama;
   siapkanDivisi();
   mulaiForm();
+  if (BACA) modeBaca();
+}
+// Semua halaman tampil berurutan dan isian dikunci. Bagian kerja tetap bisa dipilih untuk melihat variasinya.
+function modeBaca() {
+  document.body.classList.add("baca");
+  form.insertAdjacentHTML("beforebegin", '<p class="pitaBaca">MODE BACA: hanya untuk melihat, tidak ada data yang disimpan. Pilih Bagian kerja untuk melihat isian tiap bagian.</p>');
+  bagianHal.forEach((s, i) => {
+    s.hidden = false;
+    s.insertAdjacentHTML("afterbegin", `<p class="judulHal">Halaman ${i + 1} dari ${bagianHal.length}: ${s.dataset.judul}</p>`);
+  });
+  $$("input, textarea, select", form).forEach(el => { if (el.name !== "bagian") el.disabled = true; });
+  $("#kotakRek").hidden = false;
+  const keamanan = $$('input[name="bagian"]', form).find(r => r.value === SECURITY);
+  keamanan.checked = true;
+  keamanan.dispatchEvent(new Event("change", { bubbles: true }));
 }
 mulai();
 

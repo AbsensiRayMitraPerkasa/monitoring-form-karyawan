@@ -311,6 +311,7 @@ document.addEventListener("click", e => {
       </fieldset>
       <div class="kaki">${tutup}
         ${l.aktif ? `<button class="btn" data-aksi="salin" data-alamat="${aman(alamat)}">Salin</button>
+        <a class="btn" target="_blank" href="${aman(alamat)}&baca=1">Mode Baca</a>
         <a class="btn utama" target="_blank" href="${aman(alamat)}">Buka Form</a>` : ""}</div>`);
   }
   else if (aksi === "salin") navigator.clipboard.writeText(tombol.dataset.alamat).then(() => { tombol.textContent = "Tersalin"; });
