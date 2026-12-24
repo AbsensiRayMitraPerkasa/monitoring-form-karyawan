@@ -4,7 +4,7 @@ const BUCKET = "dokumen-karyawan";
 const JENIS_BERKAS = [
   ["ktp", "Foto KTP"], ["fotokk", "Foto Kartu Keluarga"], ["pasfoto", "Pas foto"],
   ["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"],
-  ["gadapratama", "Sertifikat Gada (Pratama, Madya, Utama)", "satpam"],
+  ["gadapratama", "Sertifikat Gada : Pratama/Madya/Utama", "satpam"],
   ["skck", "SKCK", "satpam"],
   ["sehat", "Surat keterangan sehat", "satpam"], ["kta", "Kartu Tanda Anggota (KTA)", "satpam"],
   ["lainsatu", "Sertifikat lain 1", "satpam"], ["laindua", "Sertifikat lain 2", "satpam"], ["laintiga", "Sertifikat lain 3", "satpam"],
@@ -12,7 +12,7 @@ const JENIS_BERKAS = [
 const NAMA_BERKAS = Object.fromEntries(JENIS_BERKAS);
 // Pilihan checklist di kotak Link Form: kelengkapan yang bisa diminta per lokasi, khusus bagian keamanan.
 const PILIHAN_SATPAM = [
-  ["gadapratama", "Sertifikat Gada (Pratama, Madya, Utama)"],
+  ["gadapratama", "Sertifikat Gada : Pratama/Madya/Utama"],
   ["lamaran", "Surat lamaran"], ["skck", "SKCK"], ["sehat", "Surat keterangan sehat"],
   ["kta", "Kartu Tanda Anggota (KTA)"], ["lain", "Sertifikat lain yang dimiliki"],
 ];
