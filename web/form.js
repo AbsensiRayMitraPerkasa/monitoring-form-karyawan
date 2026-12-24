@@ -34,6 +34,18 @@ function aturSub(nama) {
   const anggota = bagian === SECURITY && $('input[name="jabatan"]:checked', form)?.value === "ANGGOTA";
   pilihanSub($("#kotakPenempatan"), "penempatan", anggota ? ["SEKPRI", "SEKWAN", "PKD"] : []);
 }
+// Isian satpam hanya yang dicentang admin untuk lokasi ini.
+function aturSatpam(bagian) {
+  const minta = jenisDiminta(bagian, lokasi?.diminta);
+  let ada = false;
+  $$("#kotakSatpam input").forEach(el => {
+    const tampil = minta.includes(el.name);
+    el.closest("label").hidden = !tampil;
+    if (!tampil) { el.value = ""; delete foto[el.name]; }
+    ada ||= tampil;
+  });
+  $("#kotakSatpam").hidden = !ada;
+}
 // Masa kontrak baru wajib setelah bagian PRODUKSI dipilih.
 $$("#kotakKontrak input").forEach(el => { el.required = false; });
 
@@ -231,9 +243,7 @@ form.addEventListener("change", e => {
   if (e.target.name === "jabatan") return aturSub("jabatan");
   if (e.target.name !== "bagian") return;
   aturSub("bagian");
-  const satpam = e.target.value === SECURITY;
-  $("#kotakSatpam").hidden = !satpam;
-  if (!satpam) $$("#kotakSatpam input").forEach(el => { el.value = ""; delete foto[el.name]; });
+  aturSatpam(e.target.value);
   const produksi = e.target.value === "PRODUKSI";
   $("#kotakKontrak").hidden = !produksi;
   $$("#kotakKontrak input").forEach(el => {
@@ -261,16 +271,47 @@ function tampilSaya(token, saya, tersambung) {
   const d = lengkapi(saya.data);
   $("#namaLokasi").textContent = saya.lokasi;
   isiTabel($("#dataSaya"), barisData(saya.lokasi, n => d[n] ?? ""));
-  isiTabel($("#berkasSaya"), berkasUntuk(d.bagian).map(([j, label]) => [label, saya.berkas.includes(j) ? "Sudah diunggah" : "Belum diunggah"]));
+  const minta = jenisDiminta(d.bagian, saya.diminta);
+  isiTabel($("#berkasSaya"), berkasUntuk(d.bagian, saya.diminta, saya.berkas).filter(([j]) => !minta.includes(j))
+    .map(([j, label]) => [label, saya.berkas.includes(j) ? "Sudah diunggah" : "Belum diunggah"]));
+  $("#kotakDiminta").hidden = !minta.length || !tersambung;
+  gambarCeklis(token, saya, minta);
   $("#luring").hidden = tersambung;
   $("#ubahData").hidden = !tersambung;
   $("#ubahData").onclick = () => mulaiUbah(token, saya);
   $("#saya").hidden = false;
 }
 
+// Checklist susulan: unggah kelengkapan tanpa mengisi ulang form.
+function gambarCeklis(token, saya, minta) {
+  $("#ceklis").innerHTML = minta.map(j => {
+    const ada = saya.berkas.includes(j);
+    return `<li class="${ada ? "ada" : ""}"><span class="tanda">${ada ? "✓" : ""}</span><span class="bn">${NAMA_BERKAS[j]}<small>${ada ? "Sudah diunggah" : "Belum diunggah"}</small></span>
+      <label class="btn">${ada ? "Ganti" : "Unggah"}<input type="file" hidden accept="application/pdf,image/*" data-jenis="${j}"></label></li>`;
+  }).join("");
+  $$("#ceklis input").forEach(input => input.addEventListener("change", async () => {
+    const file = input.files[0], jenis = input.dataset.jenis;
+    if (!file) return;
+    const galat = $("#galatDiminta");
+    galat.textContent = "";
+    $$("#ceklis input").forEach(el => { el.disabled = true; });
+    $("small", input.closest("li")).textContent = "Mengunggah…";
+    try {
+      const blob = await siapkanBerkas(file);
+      const folder = await rpc("mf_buka_unggah", { p_token: token });
+      await unggahBerkas(folder, `${jenis}-${Date.now()}`, blob);
+      if (!saya.berkas.includes(jenis)) saya.berkas.push(jenis);
+      tulisSimpan({ token, saya });
+    } catch (e) {
+      galat.textContent = `${NAMA_BERKAS[jenis]}: ` + (e.message === "besar" ? "file terlalu besar (maksimal 5 MB)." : e.message);
+    }
+    gambarCeklis(token, saya, minta);
+  }));
+}
+
 function mulaiUbah(token, saya) {
   ubahToken = token;
-  lokasi = { nama: saya.lokasi, divisi: saya.divisi_pilihan };
+  lokasi = { nama: saya.lokasi, divisi: saya.divisi_pilihan, diminta: saya.diminta };
   const d = lengkapi(saya.data);
   siapkanDivisi();
   // Urutan penting: pilihan bagian dan rekening memunculkan isian lanjutannya.

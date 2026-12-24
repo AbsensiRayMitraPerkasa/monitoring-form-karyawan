@@ -19,6 +19,12 @@
   <div class="kartu" id="saya" hidden>
     <h2>Data Anda sudah tersimpan</h2>
     <p class="galat" id="luring" hidden>Sedang tidak tersambung. Ini salinan yang tersimpan di HP; sambungkan internet untuk mengubah.</p>
+    <div id="kotakDiminta" hidden>
+      <h2>Kelengkapan yang diminta</h2>
+      <p class="sub">Pilih file untuk tiap baris, langsung terkirim. PDF atau foto, maksimal 5 MB.</p>
+      <ul class="ceklis" id="ceklis"></ul>
+      <p class="galat" role="alert" id="galatDiminta"></p>
+    </div>
     <table id="dataSaya"></table>
     <h2>Foto dan dokumen</h2>
     <table id="berkasSaya"></table>
@@ -108,17 +114,20 @@
     <section data-judul="Dokumen" hidden>
       <h2>Unggah dokumen</h2>
       <p class="sub">Boleh berupa PDF atau foto (maksimal 5 MB per file). Kosongkan bila belum punya.</p>
-      <label>Daftar riwayat hidup (CV) <input type="file" name="cv" accept="application/pdf,image/*"></label>
-      <label>Surat lamaran kerja <input type="file" name="lamaran" accept="application/pdf,image/*"></label>
-      <label>Ijazah formal terakhir (SD/SMP/SMA/kuliah) <input type="file" name="ijazah" accept="application/pdf,image/*"></label>
+      <label>CV (daftar riwayat hidup) <input type="file" name="cv" accept="application/pdf,image/*"></label>
+      <label>Surat lamaran <input type="file" name="lamaran" accept="application/pdf,image/*"></label>
+      <label>Ijazah terakhir <input type="file" name="ijazah" accept="application/pdf,image/*"></label>
       <div id="kotakSatpam" hidden>
-        <h2>Khusus satpam</h2>
-        <label>Foto KTA <input type="file" name="kta" accept="application/pdf,image/*"></label>
-        <label>SKCK <input type="file" name="skck" accept="application/pdf,image/*"></label>
-        <label>Surat keterangan sehat <input type="file" name="sehat" accept="application/pdf,image/*"></label>
-        <label>Sertifikat Gada Pratama <input type="file" name="gadapratama" accept="application/pdf,image/*"></label>
-        <label>Sertifikat Gada Madya <input type="file" name="gadamadya" accept="application/pdf,image/*"></label>
-        <label>Sertifikat Gada Utama <input type="file" name="gadautama" accept="application/pdf,image/*"></label>
+        <h2>Kelengkapan satpam yang diminta</h2>
+        <label hidden>Sertifikat Gada Pratama <input type="file" name="gadapratama" accept="application/pdf,image/*"></label>
+        <label hidden>Sertifikat Gada Madya <input type="file" name="gadamadya" accept="application/pdf,image/*"></label>
+        <label hidden>Sertifikat Gada Utama <input type="file" name="gadautama" accept="application/pdf,image/*"></label>
+        <label hidden>SKCK <input type="file" name="skck" accept="application/pdf,image/*"></label>
+        <label hidden>Surat keterangan sehat <input type="file" name="sehat" accept="application/pdf,image/*"></label>
+        <label hidden>Kartu Tanda Anggota (KTA) <input type="file" name="kta" accept="application/pdf,image/*"></label>
+        <label hidden>Sertifikat lain 1 <input type="file" name="lainsatu" accept="application/pdf,image/*"></label>
+        <label hidden>Sertifikat lain 2 <input type="file" name="laindua" accept="application/pdf,image/*"></label>
+        <label hidden>Sertifikat lain 3 <input type="file" name="laintiga" accept="application/pdf,image/*"></label>
       </div>
     </section>
 

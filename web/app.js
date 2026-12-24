@@ -165,6 +165,26 @@ dialog.addEventListener("input", e => {
     `${form.querySelectorAll('[name="bagian"]:checked').length} bagian dipilih`;
 });
 
+// Checklist Link Form langsung tersimpan; disimpan berurutan agar centang cepat tidak saling menimpa.
+let antreSimpan = Promise.resolve();
+dialog.addEventListener("change", e => {
+  const kotak = e.target.closest("#mintaSatpam");
+  if (!kotak) return;
+  const l = lokasi.find(x => x.id === Number(kotak.dataset.id));
+  const pilih = [...kotak.querySelectorAll("input:checked")].map(c => c.value);
+  const status = $("#statusMinta", kotak);
+  status.textContent = "Menyimpan…";
+  antreSimpan = antreSimpan.then(async () => {
+    try {
+      await rpc("mf_atur_berkas", { p_id: l.id, p_berkas: pilih });
+      l.berkas_satpam = pilih;
+      status.textContent = "Tersimpan.";
+    } catch (err) {
+      status.textContent = "Gagal menyimpan: " + err.message;
+    }
+  });
+});
+
 function pesan(teks) {
   $("#pesan").textContent = teks;
   $("#pesan").hidden = !teks;
@@ -281,8 +301,14 @@ document.addEventListener("click", e => {
     const alamat = new URL("form.html?k=" + l.kode, location.href).href;
     buka(`
       <h3>Link Form</h3>
-      <p>Form untuk <b>${aman(l.nama)}</b>. Foto belum disimpan, jadi jangan dibagikan dulu.</p>
+      <p>Form untuk <b>${aman(l.nama)}</b>.</p>
       <p class="slug">${aman(alamat)}</p>
+      <fieldset class="berkas" data-id="${l.id}" id="mintaSatpam">
+        <legend>Kelengkapan tambahan (bagian Keamanan)</legend>
+        <p class="sub">Centang yang diminta untuk lokasi ini. Link tetap sama; yang sudah mengisi cukup membuka link di HP yang sama lalu mengunggah.</p>
+        ${PILIHAN_SATPAM.map(([v, t]) => `<label class="centang"><input type="checkbox" value="${v}" ${(l.berkas_satpam || []).includes(v) ? "checked" : ""}> ${t}</label>`).join("")}
+        <p class="hasil" id="statusMinta" role="status"></p>
+      </fieldset>
       <div class="kaki">${tutup}
         ${l.aktif ? `<button class="btn" data-aksi="salin" data-alamat="${aman(alamat)}">Salin</button>
         <a class="btn utama" target="_blank" href="${aman(alamat)}">Buka Form</a>` : ""}</div>`);

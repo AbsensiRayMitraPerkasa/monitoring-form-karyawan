@@ -3,15 +3,28 @@
 const BUCKET = "dokumen-karyawan";
 const JENIS_BERKAS = [
   ["ktp", "Foto KTP"], ["fotokk", "Foto Kartu Keluarga"], ["pasfoto", "Pas foto"],
-  ["cv", "Daftar riwayat hidup (CV)"], ["lamaran", "Surat lamaran kerja"], ["ijazah", "Ijazah formal terakhir"],
-  ["kta", "Foto KTA", "satpam"], ["skck", "SKCK", "satpam"], ["sehat", "Surat keterangan sehat", "satpam"],
+  ["cv", "CV"], ["lamaran", "Surat lamaran"], ["ijazah", "Ijazah terakhir"],
   ["gadapratama", "Sertifikat Gada Pratama", "satpam"], ["gadamadya", "Sertifikat Gada Madya", "satpam"],
-  ["gadautama", "Sertifikat Gada Utama", "satpam"],
+  ["gadautama", "Sertifikat Gada Utama", "satpam"], ["skck", "SKCK", "satpam"],
+  ["sehat", "Surat keterangan sehat", "satpam"], ["kta", "Kartu Tanda Anggota (KTA)", "satpam"],
+  ["lainsatu", "Sertifikat lain 1", "satpam"], ["laindua", "Sertifikat lain 2", "satpam"], ["laintiga", "Sertifikat lain 3", "satpam"],
 ];
 const NAMA_BERKAS = Object.fromEntries(JENIS_BERKAS);
-// Berkas bertanda "satpam" hanya untuk bagian keamanan; yang sudah terunggah tetap ditampilkan.
-const berkasUntuk = (bagian, ada = []) => JENIS_BERKAS.filter(([jenis, , khusus]) =>
-  !khusus || bagian === "KEAMANAN (SECURITY)" || ada.includes(jenis));
+// Pilihan checklist di kotak Link Form: kelengkapan yang bisa diminta per lokasi, khusus bagian keamanan.
+const PILIHAN_SATPAM = [
+  ["gadapratama", "Sertifikat Gada Pratama"], ["gadamadya", "Sertifikat Gada Madya"], ["gadautama", "Sertifikat Gada Utama"],
+  ["lamaran", "Surat lamaran"], ["skck", "SKCK"], ["sehat", "Surat keterangan sehat"],
+  ["kta", "Kartu Tanda Anggota (KTA)"], ["lain", "Sertifikat lain yang dimiliki"],
+];
+const SEMUA_SATPAM = PILIHAN_SATPAM.map(p => p[0]);
+// Jenis berkas yang diminta dari karyawan ini (kosong bila bukan keamanan). "lain" berarti tiga tempat unggah.
+const jenisDiminta = (bagian, diminta = []) => bagian !== "KEAMANAN (SECURITY)" ? []
+  : JENIS_BERKAS.map(j => j[0]).filter(j => diminta.includes(j.startsWith("lain") ? "lain" : j));
+// Daftar berkas biasa, ditambah berkas satpam yang diminta atau sudah terunggah.
+const berkasUntuk = (bagian, diminta, ada = []) => {
+  const minta = jenisDiminta(bagian, diminta);
+  return JENIS_BERKAS.filter(([jenis, , khusus]) => !khusus || minta.includes(jenis) || ada.includes(jenis));
+};
 const LEBAR_MAKS = 1600, BATAS_BAITA = 5 * 1024 * 1024;
 
 // Foto diperkecil dan dijadikan JPEG; PDF dibiarkan. Melempar "besar" bila PDF melebihi batas.

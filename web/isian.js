@@ -143,7 +143,7 @@ async function gambarBerkas() {
   let ada;
   try { ada = await daftarBerkas(folder); } catch (e) { isi.textContent = e.message; return; }
   const bagian = $("form", dialog).elements.bagian.value;
-  isi.innerHTML = berkasUntuk(bagian, Object.keys(ada)).map(([jenis, label]) => `
+  isi.innerHTML = berkasUntuk(bagian, SEMUA_SATPAM, Object.keys(ada)).map(([jenis, label]) => `
     <div class="berkasBaris" data-jenis="${jenis}">
       <span class="bn">${label}</span>
       <span class="bs ${ada[jenis] ? "ada" : ""}">${ada[jenis] ? "Ada (" + aman(ada[jenis].split(".").pop().toUpperCase()) + ")" : "Belum ada"}</span>

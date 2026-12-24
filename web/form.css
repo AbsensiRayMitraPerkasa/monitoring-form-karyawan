@@ -45,3 +45,12 @@ form label.setuju input { width: 20px; height: 20px; flex: none; margin: 0; }
 .pilih.daftar label:has(input:checked) { border-color: var(--dongker); background: #eef3fb; }
 .bantuan { text-align: center; font-size: 14px; color: var(--redup); margin: 18px 0 8px; }
 .bantuan a { display: inline-block; margin-top: 6px; padding: 10px 16px; border-radius: 10px; background: #e8f6ee; color: #0f6b3a; font-weight: 700; text-decoration: none; }
+
+/* Checklist kelengkapan susulan */
+.ceklis { list-style: none; margin: 0; padding: 0; }
+.ceklis li { display: flex; align-items: center; gap: 10px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.ceklis .tanda { width: 22px; height: 22px; flex: none; border: 2px solid #94a3b8; border-radius: 6px; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.ceklis li.ada .tanda { background: #15803d; border-color: #15803d; }
+.ceklis .bn { flex: 1; }
+.ceklis small { display: block; color: #64748b; }
+.ceklis label.btn { margin: 0; cursor: pointer; }
